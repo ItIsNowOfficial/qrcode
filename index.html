@@ -1,846 +1,1994 @@
-<title>QRforgery — QR Code Generator | ItIsNow</title>
-<meta name="description" content="Create and customize QR codes free, with live preview, custom colors, dot and corner styles, and a draggable logo mark. Download as PNG or SVG. By ItIsNow.">
-<script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
-<style>
-  :root{
-    --paper:#ffffff;
-    --canvas:#fafaf9;
-    --line:#e5e3e0;
-    --line-strong:#d4d1cc;
-    --ink:#1c1b19;
-    --ink-soft:#6b6862;
-    --accent:#d9622b;
-    --accent-soft:#f4e3d8;
-    --ok:#2f8f5b;
-  }
-  *{box-sizing:border-box;}
-  .qrf-root{
-    background:var(--canvas);
-    color:var(--ink);
-    font-family:'Inter','Segoe UI',sans-serif;
-    padding:0;
-    min-height:100%;
-    border-radius:12px;
-    overflow:hidden;
-    border:1px solid var(--line);
-  }
-  .qrf-topbar{
-    display:flex;align-items:baseline;justify-content:space-between;
-    padding:24px 28px;
-    border-bottom:1px solid var(--line);
-    background:var(--paper);
-  }
-  .qrf-wordmark{font-weight:700;font-size:20px;letter-spacing:-0.3px;color:var(--ink);}
-  .qrf-wordmark span{color:var(--accent);}
-  .qrf-tag{font-size:12px;color:var(--ink-soft);}
-  .qrf-body{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:0;}
-  @media (max-width: 860px){
-    .qrf-body{grid-template-columns:1fr;}
-    .qrf-panel{border-right:none !important;border-bottom:1px solid var(--line);}
-  }
-  .qrf-panel{padding:26px 24px;border-right:1px solid var(--line);}
-  .qrf-panel:last-child{border-right:none;}
-  .qrf-eyebrow{font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:16px;}
-  .qrf-field{margin-bottom:16px;}
-  .qrf-label{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:6px;}
-  .qrf-input, .qrf-select{
-    width:100%;background:var(--paper);border:1px solid var(--line-strong);color:var(--ink);
-    padding:9px 11px;border-radius:6px;font-size:14px;font-family:inherit;outline:none;
-    transition:border-color .15s ease;
-  }
-  .qrf-input:focus, .qrf-select:focus{border-color:var(--accent);}
-  .qrf-row{display:flex;gap:10px;}
-  .qrf-row > *{flex:1;}
-  .qrf-colorwrap{
-    display:flex;align-items:center;gap:10px;background:var(--paper);
-    border:1px solid var(--line-strong);border-radius:6px;padding:6px 10px;
-  }
-  .qrf-colorwrap input[type=color]{width:24px;height:24px;border:none;background:none;padding:0;cursor:pointer;}
-  .qrf-colorwrap input[type=text]{background:none;border:none;color:var(--ink);font-size:13px;outline:none;width:100%;}
-  .qrf-slider-label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-soft);margin-bottom:6px;}
-  .qrf-slider-label b{color:var(--ink);font-weight:600;}
-  input[type=range]{-webkit-appearance:none;width:100%;height:3px;border-radius:2px;background:var(--line-strong);outline:none;}
-  input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
-    background:var(--accent);cursor:pointer;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--line-strong);
-  }
-  .qrf-upload{
-    border:1px dashed var(--line-strong);border-radius:6px;padding:14px;text-align:center;
-    font-size:12.5px;color:var(--ink-soft);cursor:pointer;transition:border-color .15s ease;background:var(--paper);
-  }
-  .qrf-upload:hover{border-color:var(--accent);color:var(--accent);}
-  .qrf-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft);margin-top:10px;}
-  .qrf-check input{accent-color:var(--accent);}
-  .qrf-anvil{display:flex;flex-direction:column;align-items:center;padding-top:6px;background:var(--paper);}
-  .qrf-stage{
-    position:relative;width:100%;max-width:260px;aspect-ratio:1/1;background:var(--paper);
-    border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;
-  }
-  #qrf-canvas-holder{width:78%;height:78%;display:flex;align-items:center;justify-content:center;position:relative;}
-  #qrf-canvas-holder canvas, #qrf-canvas-holder img, #qrf-canvas-holder svg{width:100%;height:100%;border-radius:2px;}
-  .qrf-logo-overlay{
-    position:absolute;display:flex;align-items:center;justify-content:center;background:#fff;
-    cursor:grab;touch-action:none;box-sizing:border-box;
-  }
-  .qrf-logo-overlay.qrf-dragging{cursor:grabbing;}
-  .qrf-logo-overlay:hover{outline:1px dashed var(--accent);outline-offset:2px;}
-  .qrf-logo-overlay img{width:100%;height:100%;object-fit:contain;pointer-events:none;}
-  .qrf-posgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:72px;}
-  .qrf-posgrid button{
-    width:100%;aspect-ratio:1/1;background:var(--paper);border:1px solid var(--line-strong);
-    border-radius:4px;cursor:pointer;position:relative;padding:0;
-  }
-  .qrf-posgrid button:hover{border-color:var(--accent);}
-  .qrf-posgrid button.qrf-pos-active{background:var(--accent);border-color:var(--accent);}
-  .qrf-posgrid button::after{
-    content:'';position:absolute;top:50%;left:50%;width:4px;height:4px;border-radius:50%;
-    background:var(--ink-soft);transform:translate(-50%,-50%);
-  }
-  .qrf-posgrid button.qrf-pos-active::after{background:#fff;}
-  .qrf-shapegroup{display:flex;gap:6px;}
-  .qrf-shapegroup button{
-    flex:1;background:var(--paper);border:1px solid var(--line-strong);color:var(--ink-soft);
-    padding:8px 4px;border-radius:6px;cursor:pointer;font-size:12px;font-family:inherit;
-  }
-  .qrf-shapegroup button.qrf-shape-active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
-  .qrf-tabgroup{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
-  .qrf-tabgroup button{
-    background:var(--paper);border:1px solid var(--line-strong);color:var(--ink-soft);
-    padding:6px 10px;border-radius:20px;cursor:pointer;font-size:12px;font-family:inherit;
-  }
-  .qrf-tabgroup button.qrf-tab-active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
-  .qrf-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-soft);margin-bottom:20px;}
-  .qrf-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);}
-  .qrf-downloads{width:100%;max-width:260px;display:flex;flex-direction:column;gap:8px;}
-  .qrf-btn{
-    background:var(--paper);border:1px solid var(--line-strong);color:var(--ink);padding:11px 14px;
-    border-radius:6px;font-size:13px;cursor:pointer;font-family:inherit;
-    display:flex;align-items:center;justify-content:space-between;transition:all .15s ease;
-  }
-  .qrf-btn:hover{border-color:var(--accent);}
-  .qrf-btn-primary{background:var(--accent);border:1px solid var(--accent);color:#fff;font-weight:600;justify-content:center;}
-  .qrf-btn-primary:hover{filter:brightness(1.05);}
-  .qrf-hint{font-size:11.5px;color:var(--ink-soft);margin-top:14px;text-align:center;line-height:1.5;}
-  .qrf-health{
-    margin-top:18px;width:100%;max-width:260px;background:var(--canvas);border:1px solid var(--line);
-    border-radius:8px;padding:12px 14px;
-  }
-  .qrf-health-title{font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:8px;}
-  .qrf-health-row{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;color:var(--ink);}
-  .qrf-health-ok{color:var(--ok);}
-  .qrf-health-warn{color:var(--accent);}
-</style>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRforgery — QR Code Generator | ItIsNow</title>
+  <meta name="description" content="Create and customize QR codes free, with live preview, custom colors, gradients, dot and corner styles, and a draggable logo mark. Download as PNG or SVG. By ItIsNow." />
+  <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+  <style>
+    :root {
+      --bg-page: #f4f3f0;
+      --surface: #ffffff;
+      --surface-subtle: #faf9f7;
+      --border: #e4e1db;
+      --border-strong: #cfcac2;
+      --ink: #181715;
+      --ink-muted: #6e6a63;
+      --ink-faint: #9a958d;
+      --accent: #d9622b;
+      --accent-hover: #c55420;
+      --accent-tint: #fdf1eb;
+      --ok: #257a4b;
+      --ok-tint: #edf7f1;
+      --warn: #b45309;
+      --warn-tint: #fef5e7;
+      --bad: #b91c1c;
+      --bad-tint: #fef2f2;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
 
-<div class="qrf-root">
-  <div class="qrf-topbar">
-    <div>
-      <div class="qrf-wordmark">QR<span>forgery</span></div>
-      <div class="qrf-tag" style="margin-top:2px;">by itisnow</div>
-    </div>
-    <div class="qrf-tag">v1.2</div>
-  </div>
+    * {
+      box-sizing: border-box;
+    }
 
-  <div class="qrf-body">
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
 
-    <div class="qrf-panel">
-      <div class="qrf-eyebrow">Materials</div>
+    .qrf-shell {
+      max-width: 1180px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
 
-      <div class="qrf-tabgroup" id="qrf-type-tabs">
-        <button type="button" data-type="url" class="qrf-tab-active">URL</button>
-        <button type="button" data-type="text">Text</button>
-        <button type="button" data-type="wifi">Wi-Fi</button>
-        <button type="button" data-type="email">Email</button>
-        <button type="button" data-type="phone">Phone</button>
-        <button type="button" data-type="sms">SMS</button>
-      </div>
+    .qrf-root {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 1px 2px rgba(24, 23, 21, 0.04), 0 8px 24px rgba(24, 23, 21, 0.04);
+      overflow: hidden;
+    }
 
-      <div id="qrf-fields-url" class="qrf-typefields">
-        <div class="qrf-field">
-          <label class="qrf-label">URL</label>
-          <input class="qrf-input" id="qrf-url" placeholder="https://itisnow.net" value="https://itisnow.net"/>
-        </div>
-      </div>
+    /* Header */
+    .qrf-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
 
-      <div id="qrf-fields-text" class="qrf-typefields" style="display:none;">
-        <div class="qrf-field">
-          <label class="qrf-label">Text</label>
-          <input class="qrf-input" id="qrf-text" placeholder="Any plain text"/>
-        </div>
-      </div>
+    .qrf-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
 
-      <div id="qrf-fields-wifi" class="qrf-typefields" style="display:none;">
-        <div class="qrf-field">
-          <label class="qrf-label">Network name (SSID)</label>
-          <input class="qrf-input" id="qrf-wifi-ssid" placeholder="MyWiFi"/>
-        </div>
-        <div class="qrf-field">
-          <label class="qrf-label">Password</label>
-          <input class="qrf-input" id="qrf-wifi-pass" placeholder="••••••••"/>
-        </div>
-        <div class="qrf-field">
-          <label class="qrf-label">Security</label>
-          <select class="qrf-select" id="qrf-wifi-sec">
-            <option value="WPA" selected>WPA/WPA2</option>
-            <option value="WEP">WEP</option>
-            <option value="nopass">None (open)</option>
-          </select>
-        </div>
-        <div class="qrf-check">
-          <input type="checkbox" id="qrf-wifi-hidden"/>
-          <label for="qrf-wifi-hidden">Hidden network</label>
-        </div>
-      </div>
+    .qrf-wordmark {
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
 
-      <div id="qrf-fields-email" class="qrf-typefields" style="display:none;">
-        <div class="qrf-field">
-          <label class="qrf-label">Address</label>
-          <input class="qrf-input" id="qrf-email-addr" placeholder="you@itisnow.net"/>
-        </div>
-        <div class="qrf-field">
-          <label class="qrf-label">Subject</label>
-          <input class="qrf-input" id="qrf-email-subject" placeholder="Optional"/>
-        </div>
-        <div class="qrf-field">
-          <label class="qrf-label">Body</label>
-          <input class="qrf-input" id="qrf-email-body" placeholder="Optional"/>
-        </div>
-      </div>
+    .qrf-wordmark span {
+      color: var(--accent);
+    }
 
-      <div id="qrf-fields-phone" class="qrf-typefields" style="display:none;">
-        <div class="qrf-field">
-          <label class="qrf-label">Phone number</label>
-          <input class="qrf-input" id="qrf-phone-number" placeholder="+441234567890"/>
-        </div>
-      </div>
+    .qrf-byline {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
 
-      <div id="qrf-fields-sms" class="qrf-typefields" style="display:none;">
-        <div class="qrf-field">
-          <label class="qrf-label">Phone number</label>
-          <input class="qrf-input" id="qrf-sms-number" placeholder="+441234567890"/>
-        </div>
-        <div class="qrf-field">
-          <label class="qrf-label">Message</label>
-          <input class="qrf-input" id="qrf-sms-message" placeholder="Optional"/>
-        </div>
-      </div>
+    .qrf-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-      <div class="qrf-field">
-        <label class="qrf-label">Foreground / Background</label>
-        <div class="qrf-row">
-          <div class="qrf-colorwrap">
-            <input type="color" id="qrf-fg" value="#1c1b19"/>
-            <input type="text" id="qrf-fg-text" value="#1c1b19"/>
-          </div>
-          <div class="qrf-colorwrap">
-            <input type="color" id="qrf-bg" value="#ffffff"/>
-            <input type="text" id="qrf-bg-text" value="#ffffff"/>
-          </div>
-        </div>
-      </div>
+    .qrf-ghost-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
 
-      <div class="qrf-field">
-        <div class="qrf-slider-label"><span>Size</span><b id="qrf-size-val">280px</b></div>
-        <input type="range" id="qrf-size" min="180" max="512" value="280" step="4"/>
-      </div>
+    .qrf-ghost-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+      background: var(--surface-subtle);
+    }
 
-      <div class="qrf-field">
-        <label class="qrf-label">Error correction</label>
-        <select class="qrf-select" id="qrf-ecc">
-          <option value="L">L — Low (7%)</option>
-          <option value="M" selected>M — Medium (15%)</option>
-          <option value="Q">Q — Quartile (25%)</option>
-          <option value="H">H — High (30%) — best with a logo</option>
-        </select>
-      </div>
-    </div>
+    /* Main 3-column workbench */
+    .qrf-body {
+      display: grid;
+      grid-template-columns: minmax(290px, 1fr) minmax(320px, 1.08fr) minmax(290px, 1fr);
+    }
 
-    <div class="qrf-panel qrf-anvil">
-      <div class="qrf-eyebrow" style="align-self:flex-start;">The Anvil</div>
-      <div class="qrf-stage">
-        <div id="qrf-canvas-holder"></div>
-      </div>
-      <div class="qrf-status"><span class="qrf-dot"></span> Live preview</div>
-
-      <div class="qrf-downloads">
-        <button class="qrf-btn qrf-btn-primary" id="qrf-download-png">Download PNG</button>
-        <button class="qrf-btn" id="qrf-download-svg">Download SVG <span>↓</span></button>
-      </div>
-
-      <div class="qrf-health">
-        <div class="qrf-health-title">Temper Check</div>
-        <div class="qrf-health-row"><span>Contrast</span><span id="qrf-h-contrast" class="qrf-health-ok">Good</span></div>
-        <div class="qrf-health-row"><span>Error correction</span><span id="qrf-h-ecc" class="qrf-health-ok">Medium</span></div>
-        <div class="qrf-health-row"><span>Logo coverage</span><span id="qrf-h-logo" class="qrf-health-ok">None</span></div>
-      </div>
-
-      <div class="qrf-hint">Drag the mark on the anvil to reposition it.<br/>SVG export includes your mark and shape.</div>
-    </div>
-
-    <div class="qrf-panel">
-      <div class="qrf-eyebrow">Style</div>
-
-      <div class="qrf-field">
-        <label class="qrf-label">Dot style</label>
-        <select class="qrf-select" id="qrf-dotstyle">
-          <option value="square">Square</option>
-          <option value="dots">Dots</option>
-          <option value="rounded">Rounded</option>
-          <option value="classy">Classy</option>
-          <option value="classy-rounded">Classy rounded</option>
-          <option value="extra-rounded" selected>Extra rounded</option>
-        </select>
-      </div>
-
-      <div class="qrf-row">
-        <div class="qrf-field">
-          <label class="qrf-label">Corner square</label>
-          <select class="qrf-select" id="qrf-cornersquare">
-            <option value="square">Square</option>
-            <option value="dot">Dot</option>
-            <option value="extra-rounded" selected>Rounded</option>
-          </select>
-        </div>
-        <div class="qrf-field">
-          <label class="qrf-label">Corner dot</label>
-          <select class="qrf-select" id="qrf-cornerdot">
-            <option value="square">Square</option>
-            <option value="dot" selected>Dot</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="qrf-eyebrow" style="margin-top:12px;">Center mark</div>
-
-      <div class="qrf-field">
-        <div class="qrf-upload" id="qrf-upload-zone">Drop or click to upload PNG / JPG / SVG</div>
-        <input type="file" id="qrf-logo-input" accept="image/*" style="display:none;"/>
-      </div>
-
-      <div id="qrf-logo-controls" style="display:none;">
-        <div class="qrf-field">
-          <div class="qrf-slider-label"><span>Mark size</span><b id="qrf-logo-size-val">20%</b></div>
-          <input type="range" id="qrf-logo-size" min="8" max="34" value="20"/>
-        </div>
-
-        <div class="qrf-field">
-          <div class="qrf-slider-label"><span>Plate padding</span><b id="qrf-logo-pad-val">10%</b></div>
-          <input type="range" id="qrf-logo-pad" min="0" max="30" value="10"/>
-        </div>
-
-        <div class="qrf-field">
-          <label class="qrf-label">Plate shape</label>
-          <div class="qrf-shapegroup">
-            <button type="button" data-shape="square" class="qrf-shape-active">■ Square</button>
-            <button type="button" data-shape="rounded">▢ Rounded</button>
-            <button type="button" data-shape="circle">● Circle</button>
-          </div>
-        </div>
-
-        <div class="qrf-field">
-          <label class="qrf-label">Position</label>
-          <div style="display:flex;align-items:center;gap:14px;">
-            <div class="qrf-posgrid" id="qrf-posgrid">
-              <button data-x="-32" data-y="-32"></button>
-              <button data-x="0" data-y="-32"></button>
-              <button data-x="32" data-y="-32"></button>
-              <button data-x="-32" data-y="0"></button>
-              <button data-x="0" data-y="0" class="qrf-pos-active"></button>
-              <button data-x="32" data-y="0"></button>
-              <button data-x="-32" data-y="32"></button>
-              <button data-x="0" data-y="32"></button>
-              <button data-x="32" data-y="32"></button>
-            </div>
-            <div style="font-size:10.5px;color:var(--ink-soft);line-height:1.6;">
-              or drag the<br/>mark on the<br/>anvil directly
-            </div>
-          </div>
-        </div>
-
-        <div class="qrf-check">
-          <input type="checkbox" id="qrf-logo-bg" checked/>
-          <label for="qrf-logo-bg">White plate behind mark</label>
-        </div>
-        <div class="qrf-check">
-          <input type="checkbox" id="qrf-logo-border"/>
-          <label for="qrf-logo-border">Accent ring border</label>
-        </div>
-      </div>
-
-      <div class="qrf-field">
-        <button class="qrf-btn" id="qrf-logo-clear" style="width:100%;">Remove mark</button>
-      </div>
-
-      <div style="margin-top:22px;">
-        <div class="qrf-eyebrow">Coming to the forge</div>
-        <div style="font-size:12px;color:var(--ink-soft);line-height:2;">
-          ▶ Gradients<br/>
-          ▶ Frames &amp; call-to-scan text<br/>
-          ▶ Template gallery<br/>
-          ▶ Saved codes / accounts
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-(function(){
-  const typeTabs = document.querySelectorAll('#qrf-type-tabs button');
-  const typeFields = {
-    url: document.getElementById('qrf-fields-url'),
-    text: document.getElementById('qrf-fields-text'),
-    wifi: document.getElementById('qrf-fields-wifi'),
-    email: document.getElementById('qrf-fields-email'),
-    phone: document.getElementById('qrf-fields-phone'),
-    sms: document.getElementById('qrf-fields-sms')
-  };
-  let activeType = 'url';
-
-  const urlInput = document.getElementById('qrf-url');
-  const textInput = document.getElementById('qrf-text');
-  const wifiSsid = document.getElementById('qrf-wifi-ssid');
-  const wifiPass = document.getElementById('qrf-wifi-pass');
-  const wifiSec = document.getElementById('qrf-wifi-sec');
-  const wifiHidden = document.getElementById('qrf-wifi-hidden');
-  const emailAddr = document.getElementById('qrf-email-addr');
-  const emailSubject = document.getElementById('qrf-email-subject');
-  const emailBody = document.getElementById('qrf-email-body');
-  const phoneNumber = document.getElementById('qrf-phone-number');
-  const smsNumber = document.getElementById('qrf-sms-number');
-  const smsMessage = document.getElementById('qrf-sms-message');
-
-  const fg = document.getElementById('qrf-fg');
-  const fgText = document.getElementById('qrf-fg-text');
-  const bg = document.getElementById('qrf-bg');
-  const bgText = document.getElementById('qrf-bg-text');
-  const size = document.getElementById('qrf-size');
-  const sizeVal = document.getElementById('qrf-size-val');
-  const ecc = document.getElementById('qrf-ecc');
-  const holder = document.getElementById('qrf-canvas-holder');
-
-  const dotStyle = document.getElementById('qrf-dotstyle');
-  const cornerSquareStyle = document.getElementById('qrf-cornersquare');
-  const cornerDotStyle = document.getElementById('qrf-cornerdot');
-
-  const logoInput = document.getElementById('qrf-logo-input');
-  const uploadZone = document.getElementById('qrf-upload-zone');
-  const logoBgCheck = document.getElementById('qrf-logo-bg');
-  const logoBorderCheck = document.getElementById('qrf-logo-border');
-  const logoControls = document.getElementById('qrf-logo-controls');
-  const logoSize = document.getElementById('qrf-logo-size');
-  const logoSizeVal = document.getElementById('qrf-logo-size-val');
-  const logoPad = document.getElementById('qrf-logo-pad');
-  const logoPadVal = document.getElementById('qrf-logo-pad-val');
-  const logoClearBtn = document.getElementById('qrf-logo-clear');
-  const shapeButtons = document.querySelectorAll('.qrf-shapegroup button');
-  const posGrid = document.getElementById('qrf-posgrid');
-  const posButtons = posGrid.querySelectorAll('button');
-
-  const hContrast = document.getElementById('qrf-h-contrast');
-  const hEcc = document.getElementById('qrf-h-ecc');
-  const hLogo = document.getElementById('qrf-h-logo');
-
-  let logoDataUrl = null;
-  let qr = null;
-  let logoPos = {x:0, y:0};
-  let logoShape = 'square';
-
-  function esc(s){ return (s||'').replace(/[\\;,:"]/g, m => '\\'+m); }
-
-  function buildContent(){
-    switch(activeType){
-      case 'url': return urlInput.value || 'https://itisnow.net';
-      case 'text': return textInput.value || ' ';
-      case 'wifi':
-        return 'WIFI:T:' + wifiSec.value + ';S:' + esc(wifiSsid.value) + ';P:' +
-               (wifiSec.value === 'nopass' ? '' : esc(wifiPass.value)) +
-               ';H:' + (wifiHidden.checked ? 'true' : 'false') + ';;';
-      case 'email': {
-        const params = [];
-        if(emailSubject.value) params.push('subject=' + encodeURIComponent(emailSubject.value));
-        if(emailBody.value) params.push('body=' + encodeURIComponent(emailBody.value));
-        return 'mailto:' + (emailAddr.value || '') + (params.length ? '?' + params.join('&') : '');
+    @media (max-width: 980px) {
+      .qrf-shell {
+        margin: 12px auto;
+        padding: 0 12px;
       }
-      case 'phone': return 'tel:' + (phoneNumber.value || '');
-      case 'sms':
-        return 'smsto:' + (smsNumber.value || '') + (smsMessage.value ? ':' + smsMessage.value : '');
-      default: return ' ';
-    }
-  }
-
-  function switchType(t){
-    activeType = t;
-    typeTabs.forEach(b => b.classList.toggle('qrf-tab-active', b.dataset.type === t));
-    Object.keys(typeFields).forEach(k => { typeFields[k].style.display = (k === t) ? 'block' : 'none'; });
-    renderQR();
-  }
-  typeTabs.forEach(btn => btn.addEventListener('click', ()=> switchType(btn.dataset.type)));
-
-  function eccName(v){ return {L:'Low', M:'Medium', Q:'Quartile', H:'High'}[v] || v; }
-
-  function contrastRatio(hex1, hex2){
-    function lum(hex){
-      const c = hex.replace('#','');
-      const r = parseInt(c.substring(0,2),16)/255;
-      const g = parseInt(c.substring(2,4),16)/255;
-      const b = parseInt(c.substring(4,6),16)/255;
-      const f = x => x <= 0.03928 ? x/12.92 : Math.pow((x+0.055)/1.055, 2.4);
-      return 0.2126*f(r) + 0.7152*f(g) + 0.0722*f(b);
-    }
-    try{
-      const L1 = lum(hex1), L2 = lum(hex2);
-      const lighter = Math.max(L1,L2), darker = Math.min(L1,L2);
-      return (lighter+0.05)/(darker+0.05);
-    }catch(e){ return 21; }
-  }
-
-  function renderQR(){
-    holder.innerHTML = '';
-    const sizePx = parseInt(size.value,10);
-    qr = new QRCodeStyling({
-      width: sizePx,
-      height: sizePx,
-      type: 'canvas',
-      data: buildContent(),
-      margin: 0,
-      qrOptions: { errorCorrectionLevel: ecc.value },
-      dotsOptions: { color: fg.value, type: dotStyle.value },
-      backgroundOptions: { color: bg.value },
-      cornersSquareOptions: { color: fg.value, type: cornerSquareStyle.value },
-      cornersDotOptions: { color: fg.value, type: cornerDotStyle.value }
-    });
-    qr.append(holder);
-
-    setTimeout(()=>{
-      if(logoDataUrl){ buildLogoOverlay(); }
-      updateHealth();
-    }, 90);
-  }
-
-  function shapeRadiusPct(){
-    if(logoShape === 'circle') return '50%';
-    if(logoShape === 'rounded') return '22%';
-    return '4%';
-  }
-
-  // All overlay geometry is expressed as % of the holder box (which is always
-  // square) rather than pixels tied to the QR's internal render resolution —
-  // the on-screen canvas is CSS-scaled to fit the holder, so pixel math based
-  // on sizePx drifted out of sync with what's actually rendered on screen.
-  function buildLogoOverlay(){
-    const pct = parseInt(logoSize.value,10);
-    const padPct = parseInt(logoPad.value,10);
-    const centerXPct = 50 + logoPos.x;
-    const centerYPct = 50 + logoPos.y;
-
-    const overlay = document.createElement('div');
-    overlay.className = 'qrf-logo-overlay';
-    overlay.id = 'qrf-live-logo';
-    overlay.style.width = pct + '%';
-    overlay.style.height = pct + '%';
-    overlay.style.left = (centerXPct - pct/2) + '%';
-    overlay.style.top = (centerYPct - pct/2) + '%';
-    overlay.style.background = logoBgCheck.checked ? '#fff' : 'transparent';
-    overlay.style.borderRadius = shapeRadiusPct();
-    overlay.style.border = logoBorderCheck.checked ? '2px solid ' + fg.value : 'none';
-
-    const img = document.createElement('img');
-    img.src = logoDataUrl;
-    img.style.width = (100 - padPct*2) + '%';
-    img.style.height = (100 - padPct*2) + '%';
-    overlay.appendChild(img);
-    holder.style.position = 'relative';
-    holder.appendChild(overlay);
-
-    makeDraggable(overlay);
-  }
-
-  function makeDraggable(el){
-    let dragging = false, startX=0, startY=0, startPos={x:0,y:0};
-
-    function onDown(e){
-      dragging = true;
-      el.classList.add('qrf-dragging');
-      const pt = e.touches ? e.touches[0] : e;
-      startX = pt.clientX; startY = pt.clientY;
-      startPos = {x: logoPos.x, y: logoPos.y};
-      e.preventDefault();
-    }
-    function onMove(e){
-      if(!dragging) return;
-      const rect = holder.getBoundingClientRect();
-      const pt = e.touches ? e.touches[0] : e;
-      const dxPx = pt.clientX - startX;
-      const dyPx = pt.clientY - startY;
-      const limit = 40;
-      logoPos.x = clamp(startPos.x + (dxPx/rect.width)*100, -limit, limit);
-      logoPos.y = clamp(startPos.y + (dyPx/rect.height)*100, -limit, limit);
-      clearPosGridActive();
-      renderQR();
-    }
-    function onUp(){
-      if(!dragging) return;
-      dragging = false;
-      const live = document.getElementById('qrf-live-logo');
-      if(live) live.classList.remove('qrf-dragging');
+      .qrf-body {
+        grid-template-columns: 1fr;
+      }
+      .qrf-panel {
+        border-right: none !important;
+        border-bottom: 1px solid var(--border);
+      }
+      .qrf-panel:last-child {
+        border-bottom: none;
+      }
     }
 
-    el.addEventListener('mousedown', onDown);
-    el.addEventListener('touchstart', onDown, {passive:false});
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('touchmove', onMove, {passive:false});
-    window.addEventListener('mouseup', onUp);
-    window.addEventListener('touchend', onUp);
-  }
-
-  function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
-  function clearPosGridActive(){ posButtons.forEach(b => b.classList.remove('qrf-pos-active')); }
-
-  function updateHealth(){
-    const ratio = contrastRatio(fg.value, bg.value);
-    if(ratio >= 4.5){ hContrast.textContent = 'Good'; hContrast.className='qrf-health-ok'; }
-    else if(ratio >= 2.5){ hContrast.textContent = 'Low'; hContrast.className='qrf-health-warn'; }
-    else { hContrast.textContent = 'Too low'; hContrast.className='qrf-health-warn'; }
-
-    hEcc.textContent = eccName(ecc.value);
-    hEcc.className = (ecc.value === 'L') ? 'qrf-health-warn' : 'qrf-health-ok';
-
-    if(logoDataUrl){
-      const pct = parseInt(logoSize.value,10);
-      const offCenter = Math.max(Math.abs(logoPos.x), Math.abs(logoPos.y));
-      const nearCorner = offCenter > 24 && pct > 16;
-      if(nearCorner){ hLogo.textContent = 'Over finder zone'; hLogo.className = 'qrf-health-warn'; }
-      else if(pct > 25 && ecc.value !== 'H'){ hLogo.textContent = pct + '% of code'; hLogo.className = 'qrf-health-warn'; }
-      else { hLogo.textContent = pct + '% of code'; hLogo.className = 'qrf-health-ok'; }
-    } else {
-      hLogo.textContent = 'None'; hLogo.className = 'qrf-health-ok';
+    .qrf-panel {
+      padding: 22px 24px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
     }
-  }
 
-  // content + style listeners
-  [urlInput, textInput, wifiSsid, wifiPass, emailAddr, emailSubject, emailBody, phoneNumber, smsNumber, smsMessage]
-    .forEach(el => el.addEventListener('input', renderQR));
-  [wifiSec, wifiHidden].forEach(el => el.addEventListener('change', renderQR));
-  [dotStyle, cornerSquareStyle, cornerDotStyle].forEach(el => el.addEventListener('change', renderQR));
+    .qrf-panel:last-child {
+      border-right: none;
+    }
 
-  fg.addEventListener('input', ()=>{ fgText.value = fg.value; renderQR(); });
-  bg.addEventListener('input', ()=>{ bgText.value = bg.value; renderQR(); });
-  fgText.addEventListener('change', ()=>{ if(/^#[0-9A-Fa-f]{6}$/.test(fgText.value)){ fg.value = fgText.value; renderQR(); } });
-  bgText.addEventListener('change', ()=>{ if(/^#[0-9A-Fa-f]{6}$/.test(bgText.value)){ bg.value = bgText.value; renderQR(); } });
+    .qrf-section-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin: 0 0 14px 0;
+    }
 
-  ecc.addEventListener('change', renderQR);
-  size.addEventListener('input', ()=>{ sizeVal.textContent = size.value + 'px'; renderQR(); });
-  logoBgCheck.addEventListener('change', renderQR);
-  logoBorderCheck.addEventListener('change', renderQR);
-  logoSize.addEventListener('input', ()=>{ logoSizeVal.textContent = logoSize.value + '%'; renderQR(); });
-  logoPad.addEventListener('input', ()=>{ logoPadVal.textContent = logoPad.value + '%'; renderQR(); });
+    .qrf-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 20px 0;
+    }
 
-  shapeButtons.forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      shapeButtons.forEach(b=>b.classList.remove('qrf-shape-active'));
-      btn.classList.add('qrf-shape-active');
-      logoShape = btn.dataset.shape;
-      renderQR();
-    });
-  });
+    /* Form Controls */
+    .qrf-field {
+      margin-bottom: 14px;
+    }
 
-  posButtons.forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      clearPosGridActive();
-      btn.classList.add('qrf-pos-active');
-      logoPos = {x: parseInt(btn.dataset.x,10), y: parseInt(btn.dataset.y,10)};
-      renderQR();
-    });
-  });
+    .qrf-field:last-child {
+      margin-bottom: 0;
+    }
 
-  uploadZone.addEventListener('click', ()=> logoInput.click());
-  logoInput.addEventListener('change', (e)=>{
-    const file = e.target.files[0];
-    if(!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev)=>{
-      logoDataUrl = ev.target.result;
-      logoPos = {x:0, y:0};
-      logoShape = 'square';
-      clearPosGridActive();
-      posGrid.querySelector('[data-x="0"][data-y="0"]').classList.add('qrf-pos-active');
-      shapeButtons.forEach(b=>b.classList.remove('qrf-shape-active'));
-      document.querySelector('.qrf-shapegroup [data-shape="square"]').classList.add('qrf-shape-active');
-      logoControls.style.display = 'block';
-      uploadZone.textContent = file.name + ' — click to change';
-      renderQR();
-    };
-    reader.readAsDataURL(file);
-  });
-  logoClearBtn.addEventListener('click', ()=>{
-    logoDataUrl = null;
-    logoInput.value = '';
-    logoPos = {x:0, y:0};
-    logoControls.style.display = 'none';
-    uploadZone.textContent = 'Drop or click to upload PNG / JPG / SVG';
-    renderQR();
-  });
+    .qrf-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
 
-  document.getElementById('qrf-download-png').addEventListener('click', ()=>{
-    setTimeout(()=>{
-      const canvas = holder.querySelector('canvas');
-      if(!canvas) return;
+    .qrf-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
 
-      const out = document.createElement('canvas');
-      out.width = canvas.width; out.height = canvas.height;
-      const ctx = out.getContext('2d');
-      ctx.drawImage(canvas,0,0);
+    .qrf-label-row .qrf-label {
+      margin-bottom: 0;
+    }
 
-      const finish = ()=>{
-        const link = document.createElement('a');
-        link.download = 'qrforger-code.png';
-        link.href = out.toDataURL('image/png');
-        link.click();
+    .qrf-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .qrf-input,
+    .qrf-select,
+    .qrf-textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .qrf-textarea {
+      resize: vertical;
+      min-height: 68px;
+      line-height: 1.45;
+    }
+
+    .qrf-select {
+      appearance: none;
+      padding-right: 30px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236e6a63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      cursor: pointer;
+    }
+
+    .qrf-input:focus,
+    .qrf-select:focus,
+    .qrf-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-tint);
+    }
+
+    .qrf-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .qrf-row > * {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Type tabs */
+    .qrf-tabgroup {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+      gap: 5px;
+      margin-bottom: 16px;
+    }
+
+    .qrf-tabgroup button {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+
+    .qrf-tabgroup button:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .qrf-tabgroup button.qrf-tab-active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-tint);
+      font-weight: 600;
+    }
+
+    /* Segmented toggle */
+    .qrf-segmented {
+      display: flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .qrf-segmented button {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: transparent;
+      border: none;
+      color: var(--ink-muted);
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .qrf-segmented button:hover {
+      color: var(--ink);
+    }
+
+    .qrf-segmented button.qrf-seg-active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(24, 23, 21, 0.08);
+    }
+
+    /* Color picker row */
+    .qrf-color-pair {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qrf-colorwrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+      transition: border-color 0.15s ease;
+    }
+
+    .qrf-colorwrap:focus-within {
+      border-color: var(--accent);
+    }
+
+    .qrf-colorwrap input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      border-radius: 4px;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .qrf-colorwrap input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .qrf-colorwrap input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 3px;
+    }
+
+    .qrf-colorwrap input[type="text"] {
+      background: none;
+      border: none;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+      outline: none;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .qrf-icon-btn {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .qrf-icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border-strong);
+      outline: none;
+      margin: 6px 0 2px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--border-strong), 0 1px 3px rgba(0, 0, 0, 0.15);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    /* Checkboxes */
+    .qrf-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink);
+      margin-top: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .qrf-check input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    /* Center Stage / Preview Panel */
+    .qrf-preview-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--surface-subtle);
+    }
+
+    .qrf-preview-panel .qrf-section-title {
+      align-self: flex-start;
+    }
+
+    .qrf-stage-wrap {
+      width: 100%;
+      max-width: 300px;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background-color: #efede8;
+      background-image: radial-gradient(#d7d3cb 1px, transparent 1px);
+      background-size: 14px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    #qrf-canvas-holder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(24, 23, 21, 0.08);
+    }
+
+    #qrf-canvas-holder canvas,
+    #qrf-canvas-holder svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .qrf-logo-overlay {
+      position: absolute;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    .qrf-logo-overlay.qrf-dragging {
+      cursor: grabbing;
+      outline: 1.5px dashed var(--accent);
+      outline-offset: 2px;
+    }
+
+    .qrf-logo-overlay:hover {
+      outline: 1.5px dashed var(--accent);
+      outline-offset: 2px;
+    }
+
+    .qrf-logo-overlay img {
+      object-fit: contain;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* Export controls */
+    .qrf-export-box {
+      width: 100%;
+      max-width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qrf-export-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .qrf-btn {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.14s ease;
+    }
+
+    .qrf-btn:hover {
+      border-color: var(--ink-muted);
+      background: var(--surface-subtle);
+    }
+
+    .qrf-btn-primary {
+      width: 100%;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .qrf-btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .qrf-export-row .qrf-btn {
+      flex: 1;
+    }
+
+    .qrf-export-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 2px;
+    }
+
+    .qrf-export-meta span {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .qrf-export-meta .qrf-select {
+      width: auto;
+      padding: 4px 26px 4px 8px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+
+    /* Scanability readout */
+    .qrf-health {
+      margin-top: 16px;
+      width: 100%;
+      max-width: 300px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .qrf-health-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .qrf-health-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      padding: 4px 0;
+      color: var(--ink-muted);
+    }
+
+    .qrf-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .qrf-badge-ok {
+      color: var(--ok);
+      background: var(--ok-tint);
+    }
+
+    .qrf-badge-warn {
+      color: var(--warn);
+      background: var(--warn-tint);
+    }
+
+    .qrf-badge-bad {
+      color: var(--bad);
+      background: var(--bad-tint);
+    }
+
+    .qrf-hint {
+      font-size: 11.5px;
+      color: var(--ink-faint);
+      margin-top: 12px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Upload zone */
+    .qrf-upload {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 16px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qrf-upload:hover,
+    .qrf-upload.qrf-dragover {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+
+    .qrf-upload-sub {
+      font-size: 11px;
+      color: var(--ink-faint);
+    }
+
+    .qrf-upload.qrf-dragover .qrf-upload-sub,
+    .qrf-upload:hover .qrf-upload-sub {
+      color: var(--accent);
+    }
+
+    /* Position 3x3 grid */
+    .qrf-pos-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .qrf-posgrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      width: 78px;
+      flex-shrink: 0;
+    }
+
+    .qrf-posgrid button {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+      transition: all 0.12s ease;
+    }
+
+    .qrf-posgrid button:hover {
+      border-color: var(--accent);
+    }
+
+    .qrf-posgrid button.qrf-pos-active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .qrf-posgrid button::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      transform: translate(-50%, -50%);
+    }
+
+    .qrf-posgrid button.qrf-pos-active::after {
+      background: #ffffff;
+    }
+
+    .qrf-pos-note {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .qrf-btn-danger-outline {
+      width: 100%;
+      color: var(--bad);
+      border-color: #f3c6c6;
+      background: var(--surface);
+      margin-top: 12px;
+    }
+
+    .qrf-btn-danger-outline:hover {
+      background: var(--bad-tint);
+      border-color: #e59a9a;
+    }
+  </style>
+</head>
+<body>
+  <div class="qrf-shell">
+    <div class="qrf-root">
+      <header class="qrf-topbar">
+        <div class="qrf-brand">
+          <div class="qrf-wordmark">QR<span>forgery</span></div>
+          <div class="qrf-byline">by ItIsNow</div>
+        </div>
+        <div class="qrf-top-actions">
+          <button type="button" class="qrf-ghost-btn" id="qrf-reset-btn" title="Reset all settings to defaults">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset
+          </button>
+        </div>
+      </header>
+
+      <div class="qrf-body">
+        <!-- Column 1: Content & Colors -->
+        <section class="qrf-panel">
+          <h2 class="qrf-section-title">Content</h2>
+
+          <div class="qrf-tabgroup" id="qrf-type-tabs" role="tablist">
+            <button type="button" data-type="url" class="qrf-tab-active">URL</button>
+            <button type="button" data-type="text">Text</button>
+            <button type="button" data-type="wifi">Wi-Fi</button>
+            <button type="button" data-type="vcard">vCard</button>
+            <button type="button" data-type="email">Email</button>
+            <button type="button" data-type="phone">Phone</button>
+            <button type="button" data-type="sms">SMS</button>
+          </div>
+
+          <div id="qrf-fields-url" class="qrf-typefields">
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-url">Destination URL</label>
+              <input class="qrf-input" id="qrf-url" type="url" placeholder="https://itisnow.net" value="https://itisnow.net" />
+            </div>
+          </div>
+
+          <div id="qrf-fields-text" class="qrf-typefields" style="display:none;">
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-text">Plain text</label>
+              <textarea class="qrf-textarea" id="qrf-text" placeholder="Enter any text or note"></textarea>
+            </div>
+          </div>
+
+          <div id="qrf-fields-wifi" class="qrf-typefields" style="display:none;">
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-wifi-ssid">Network name (SSID)</label>
+              <input class="qrf-input" id="qrf-wifi-ssid" placeholder="StudioWiFi" />
+            </div>
+            <div class="qrf-row">
+              <div class="qrf-field">
+                <label class="qrf-label" for="qrf-wifi-pass">Password</label>
+                <input class="qrf-input" id="qrf-wifi-pass" type="text" placeholder="Password" />
+              </div>
+              <div class="qrf-field">
+                <label class="qrf-label" for="qrf-wifi-sec">Security</label>
+                <select class="qrf-select" id="qrf-wifi-sec">
+                  <option value="WPA" selected>WPA / WPA2</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">None (open)</option>
+                </select>
+              </div>
+            </div>
+            <label class="qrf-check">
+              <input type="checkbox" id="qrf-wifi-hidden" />
+              <span>Hidden network</span>
+            </label>
+          </div>
+
+          <div id="qrf-fields-vcard" class="qrf-typefields" style="display:none;">
+            <div class="qrf-row">
+              <div class="qrf-field">
+                <label class="qrf-label" for="qrf-vc-first">First name</label>
+                <input class="qrf-input" id="qrf-vc-first" placeholder="Alex" />
+              </div>
+              <div class="qrf-field">
+                <label class="qrf-label" for="qrf-vc-last">Last name</label>
+                <input class="qrf-input" id="qrf-vc-last" placeholder="Mercer" />
+              </div>
+            </div>
+            <div class="qrf-row">
+              <div class="qrf-field">
+                <label class="qrf-label" for="qrf-vc-phone">Phone</label>
+                <input class="qrf-input" id="qrf-vc-phone" placeholder="+44 7700 900077" />
+              </div>
+              <div class="qrf-field">
+                <label class="qrf-label" for="qrf-vc-org">Organization</label>
+                <input class="qrf-input" id="qrf-vc-org" placeholder="ItIsNow" />
+              </div>
+            </div>
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-vc-email">Email</label>
+              <input class="qrf-input" id="qrf-vc-email" type="email" placeholder="alex@itisnow.net" />
+            </div>
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-vc-url">Website</label>
+              <input class="qrf-input" id="qrf-vc-url" type="url" placeholder="https://itisnow.net" />
+            </div>
+          </div>
+
+          <div id="qrf-fields-email" class="qrf-typefields" style="display:none;">
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-email-addr">Email address</label>
+              <input class="qrf-input" id="qrf-email-addr" type="email" placeholder="you@itisnow.net" />
+            </div>
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-email-subject">Subject</label>
+              <input class="qrf-input" id="qrf-email-subject" placeholder="Optional" />
+            </div>
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-email-body">Message</label>
+              <textarea class="qrf-textarea" id="qrf-email-body" placeholder="Optional"></textarea>
+            </div>
+          </div>
+
+          <div id="qrf-fields-phone" class="qrf-typefields" style="display:none;">
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-phone-number">Phone number</label>
+              <input class="qrf-input" id="qrf-phone-number" type="tel" placeholder="+441234567890" />
+            </div>
+          </div>
+
+          <div id="qrf-fields-sms" class="qrf-typefields" style="display:none;">
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-sms-number">Phone number</label>
+              <input class="qrf-input" id="qrf-sms-number" type="tel" placeholder="+441234567890" />
+            </div>
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-sms-message">Message</label>
+              <textarea class="qrf-textarea" id="qrf-sms-message" placeholder="Optional"></textarea>
+            </div>
+          </div>
+
+          <div class="qrf-divider"></div>
+
+          <h2 class="qrf-section-title">Colors &amp; Tolerance</h2>
+
+          <div class="qrf-field">
+            <label class="qrf-label">Foreground fill</label>
+            <div class="qrf-segmented" id="qrf-fill-mode">
+              <button type="button" data-fill="solid" class="qrf-seg-active">Solid</button>
+              <button type="button" data-fill="gradient">Gradient</button>
+            </div>
+          </div>
+
+          <div class="qrf-field">
+            <div class="qrf-label-row">
+              <span class="qrf-label" id="qrf-fg-label">Foreground &amp; Background</span>
+            </div>
+            <div class="qrf-color-pair">
+              <div class="qrf-colorwrap" title="Foreground color">
+                <input type="color" id="qrf-fg" value="#181715" />
+                <input type="text" id="qrf-fg-text" value="#181715" maxlength="7" />
+              </div>
+              <button type="button" class="qrf-icon-btn" id="qrf-swap-colors" title="Swap foreground and background">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>
+              </button>
+              <div class="qrf-colorwrap" title="Background color">
+                <input type="color" id="qrf-bg" value="#ffffff" />
+                <input type="text" id="qrf-bg-text" value="#ffffff" maxlength="7" />
+              </div>
+            </div>
+          </div>
+
+          <div id="qrf-gradient-controls" style="display:none;">
+            <div class="qrf-row qrf-field">
+              <div>
+                <label class="qrf-label">Second color</label>
+                <div class="qrf-colorwrap">
+                  <input type="color" id="qrf-fg2" value="#d9622b" />
+                  <input type="text" id="qrf-fg2-text" value="#d9622b" maxlength="7" />
+                </div>
+              </div>
+              <div>
+                <label class="qrf-label" for="qrf-grad-type">Gradient</label>
+                <select class="qrf-select" id="qrf-grad-type">
+                  <option value="linear" selected>Linear</option>
+                  <option value="radial">Radial</option>
+                </select>
+              </div>
+            </div>
+            <div class="qrf-field" id="qrf-grad-angle-wrap">
+              <div class="qrf-label-row">
+                <label class="qrf-label" for="qrf-grad-angle">Angle</label>
+                <span class="qrf-val" id="qrf-grad-angle-val">45°</span>
+              </div>
+              <input type="range" id="qrf-grad-angle" min="0" max="360" step="15" value="45" />
+            </div>
+          </div>
+
+          <div class="qrf-field">
+            <div class="qrf-label-row">
+              <label class="qrf-label" for="qrf-margin">Quiet zone</label>
+              <span class="qrf-val" id="qrf-margin-val">16px</span>
+            </div>
+            <input type="range" id="qrf-margin" min="0" max="40" step="2" value="16" />
+          </div>
+
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-ecc">Error correction</label>
+            <select class="qrf-select" id="qrf-ecc">
+              <option value="L">L — Low (7%)</option>
+              <option value="M" selected>M — Medium (15%)</option>
+              <option value="Q">Q — Quartile (25%)</option>
+              <option value="H">H — High (30%) — recommended for logos</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Column 2: Preview & Export -->
+        <section class="qrf-panel qrf-preview-panel">
+          <h2 class="qrf-section-title">Preview</h2>
+
+          <div class="qrf-stage-wrap">
+            <div id="qrf-canvas-holder"></div>
+          </div>
+
+          <div class="qrf-export-box">
+            <div class="qrf-export-meta">
+              <span>PNG export size</span>
+              <select class="qrf-select" id="qrf-export-size" aria-label="PNG export size">
+                <option value="512">512 × 512 px</option>
+                <option value="1024" selected>1024 × 1024 px</option>
+                <option value="2048">2048 × 2048 px</option>
+              </select>
+            </div>
+
+            <button type="button" class="qrf-btn qrf-btn-primary" id="qrf-download-png">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download PNG
+            </button>
+
+            <div class="qrf-export-row">
+              <button type="button" class="qrf-btn" id="qrf-download-svg">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                SVG
+              </button>
+              <button type="button" class="qrf-btn" id="qrf-copy-png">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                <span id="qrf-copy-label">Copy PNG</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="qrf-health">
+            <div class="qrf-health-title">Scanability</div>
+            <div class="qrf-health-row">
+              <span>Contrast</span>
+              <span id="qrf-h-contrast" class="qrf-badge qrf-badge-ok">17.8:1 · Good</span>
+            </div>
+            <div class="qrf-health-row">
+              <span>Error correction</span>
+              <span id="qrf-h-ecc" class="qrf-badge qrf-badge-ok">Medium (15%)</span>
+            </div>
+            <div class="qrf-health-row">
+              <span>Center logo</span>
+              <span id="qrf-h-logo" class="qrf-badge qrf-badge-ok">None</span>
+            </div>
+          </div>
+
+          <p class="qrf-hint">
+            Drag the center mark directly on the preview.<br />
+            Both PNG and SVG exports include your mark and shape.
+          </p>
+        </section>
+
+        <!-- Column 3: Style & Center Logo -->
+        <section class="qrf-panel">
+          <h2 class="qrf-section-title">Geometry</h2>
+
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-dotstyle">Module style</label>
+            <select class="qrf-select" id="qrf-dotstyle">
+              <option value="square">Square</option>
+              <option value="dots">Dots</option>
+              <option value="rounded">Rounded</option>
+              <option value="classy">Classy</option>
+              <option value="classy-rounded">Classy rounded</option>
+              <option value="extra-rounded" selected>Extra rounded</option>
+            </select>
+          </div>
+
+          <div class="qrf-row">
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-cornersquare">Finder frame</label>
+              <select class="qrf-select" id="qrf-cornersquare">
+                <option value="square">Square</option>
+                <option value="dot">Circle</option>
+                <option value="extra-rounded" selected>Rounded</option>
+              </select>
+            </div>
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-cornerdot">Finder center</label>
+              <select class="qrf-select" id="qrf-cornerdot">
+                <option value="square">Square</option>
+                <option value="dot" selected>Dot</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="qrf-divider"></div>
+
+          <h2 class="qrf-section-title">Center Logo</h2>
+
+          <div class="qrf-field">
+            <div class="qrf-upload" id="qrf-upload-zone" tabindex="0" role="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span id="qrf-upload-label">Drop image, click, or paste</span>
+              <span class="qrf-upload-sub">PNG, JPG, or SVG</span>
+            </div>
+            <input type="file" id="qrf-logo-input" accept="image/*" style="display:none;" />
+          </div>
+
+          <div id="qrf-logo-controls" style="display:none;">
+            <div class="qrf-field">
+              <div class="qrf-label-row">
+                <label class="qrf-label" for="qrf-logo-size">Logo size</label>
+                <span class="qrf-val" id="qrf-logo-size-val">20%</span>
+              </div>
+              <input type="range" id="qrf-logo-size" min="8" max="34" value="20" />
+            </div>
+
+            <div class="qrf-field">
+              <div class="qrf-label-row">
+                <label class="qrf-label" for="qrf-logo-pad">Backing padding</label>
+                <span class="qrf-val" id="qrf-logo-pad-val">10%</span>
+              </div>
+              <input type="range" id="qrf-logo-pad" min="0" max="28" value="10" />
+            </div>
+
+            <div class="qrf-field">
+              <label class="qrf-label">Plate shape</label>
+              <div class="qrf-segmented qrf-shapegroup">
+                <button type="button" data-shape="square" class="qrf-seg-active">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="12" height="12" rx="1"/></svg>
+                  Square
+                </button>
+                <button type="button" data-shape="rounded">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="12" height="12" rx="4"/></svg>
+                  Rounded
+                </button>
+                <button type="button" data-shape="circle">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="6"/></svg>
+                  Circle
+                </button>
+              </div>
+            </div>
+
+            <div class="qrf-field">
+              <label class="qrf-label">Position</label>
+              <div class="qrf-pos-wrap">
+                <div class="qrf-posgrid" id="qrf-posgrid">
+                  <button type="button" data-x="-30" data-y="-30" title="Top left"></button>
+                  <button type="button" data-x="0" data-y="-30" title="Top center"></button>
+                  <button type="button" data-x="30" data-y="-30" title="Top right"></button>
+                  <button type="button" data-x="-30" data-y="0" title="Middle left"></button>
+                  <button type="button" data-x="0" data-y="0" class="qrf-pos-active" title="Center"></button>
+                  <button type="button" data-x="30" data-y="0" title="Middle right"></button>
+                  <button type="button" data-x="-30" data-y="30" title="Bottom left"></button>
+                  <button type="button" data-x="0" data-y="30" title="Bottom center"></button>
+                  <button type="button" data-x="30" data-y="30" title="Bottom right"></button>
+                </div>
+                <div class="qrf-pos-note">
+                  Snap to grid or drag directly on the preview.
+                </div>
+              </div>
+            </div>
+
+            <label class="qrf-check">
+              <input type="checkbox" id="qrf-logo-bg" checked />
+              <span>Backing plate (matches background)</span>
+            </label>
+            <label class="qrf-check">
+              <input type="checkbox" id="qrf-logo-border" />
+              <span>Foreground border ring</span>
+            </label>
+
+            <button type="button" class="qrf-btn qrf-btn-danger-outline" id="qrf-logo-clear">Remove logo</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DEFAULTS = {
+        type: 'url',
+        url: 'https://itisnow.net',
+        fg: '#181715',
+        fg2: '#d9622b',
+        bg: '#ffffff',
+        fillMode: 'solid',
+        gradType: 'linear',
+        gradAngle: 45,
+        margin: 16,
+        ecc: 'M',
+        exportSize: '1024',
+        dotStyle: 'extra-rounded',
+        cornerSquare: 'extra-rounded',
+        cornerDot: 'dot',
+        logoSize: 20,
+        logoPad: 10,
+        logoShape: 'square',
+        logoBg: true,
+        logoBorder: false
       };
 
-      if(logoDataUrl){
-        const logoImg = new Image();
-        logoImg.onload = ()=>{
-          const sizePx = out.width;
-          const pct = parseInt(logoSize.value,10)/100;
-          const padPct = parseInt(logoPad.value,10)/100;
+      const PREVIEW_SIZE = 440;
+
+      // DOM elements
+      const typeTabs = document.querySelectorAll('#qrf-type-tabs button');
+      const typeFields = {
+        url: document.getElementById('qrf-fields-url'),
+        text: document.getElementById('qrf-fields-text'),
+        wifi: document.getElementById('qrf-fields-wifi'),
+        vcard: document.getElementById('qrf-fields-vcard'),
+        email: document.getElementById('qrf-fields-email'),
+        phone: document.getElementById('qrf-fields-phone'),
+        sms: document.getElementById('qrf-fields-sms')
+      };
+
+      const inputs = {
+        url: document.getElementById('qrf-url'),
+        text: document.getElementById('qrf-text'),
+        wifiSsid: document.getElementById('qrf-wifi-ssid'),
+        wifiPass: document.getElementById('qrf-wifi-pass'),
+        wifiSec: document.getElementById('qrf-wifi-sec'),
+        wifiHidden: document.getElementById('qrf-wifi-hidden'),
+        vcFirst: document.getElementById('qrf-vc-first'),
+        vcLast: document.getElementById('qrf-vc-last'),
+        vcPhone: document.getElementById('qrf-vc-phone'),
+        vcOrg: document.getElementById('qrf-vc-org'),
+        vcEmail: document.getElementById('qrf-vc-email'),
+        vcUrl: document.getElementById('qrf-vc-url'),
+        emailAddr: document.getElementById('qrf-email-addr'),
+        emailSubject: document.getElementById('qrf-email-subject'),
+        emailBody: document.getElementById('qrf-email-body'),
+        phoneNumber: document.getElementById('qrf-phone-number'),
+        smsNumber: document.getElementById('qrf-sms-number'),
+        smsMessage: document.getElementById('qrf-sms-message')
+      };
+
+      const fillModeBtns = document.querySelectorAll('#qrf-fill-mode button');
+      const gradientControls = document.getElementById('qrf-gradient-controls');
+      const fg = document.getElementById('qrf-fg');
+      const fgText = document.getElementById('qrf-fg-text');
+      const fg2 = document.getElementById('qrf-fg2');
+      const fg2Text = document.getElementById('qrf-fg2-text');
+      const bg = document.getElementById('qrf-bg');
+      const bgText = document.getElementById('qrf-bg-text');
+      const swapColorsBtn = document.getElementById('qrf-swap-colors');
+      const gradType = document.getElementById('qrf-grad-type');
+      const gradAngle = document.getElementById('qrf-grad-angle');
+      const gradAngleVal = document.getElementById('qrf-grad-angle-val');
+      const gradAngleWrap = document.getElementById('qrf-grad-angle-wrap');
+
+      const marginInput = document.getElementById('qrf-margin');
+      const marginVal = document.getElementById('qrf-margin-val');
+      const ecc = document.getElementById('qrf-ecc');
+      const exportSize = document.getElementById('qrf-export-size');
+
+      const dotStyle = document.getElementById('qrf-dotstyle');
+      const cornerSquareStyle = document.getElementById('qrf-cornersquare');
+      const cornerDotStyle = document.getElementById('qrf-cornerdot');
+
+      const holder = document.getElementById('qrf-canvas-holder');
+      const uploadZone = document.getElementById('qrf-upload-zone');
+      const uploadLabel = document.getElementById('qrf-upload-label');
+      const logoInput = document.getElementById('qrf-logo-input');
+      const logoControls = document.getElementById('qrf-logo-controls');
+      const logoSize = document.getElementById('qrf-logo-size');
+      const logoSizeVal = document.getElementById('qrf-logo-size-val');
+      const logoPad = document.getElementById('qrf-logo-pad');
+      const logoPadVal = document.getElementById('qrf-logo-pad-val');
+      const logoBgCheck = document.getElementById('qrf-logo-bg');
+      const logoBorderCheck = document.getElementById('qrf-logo-border');
+      const logoClearBtn = document.getElementById('qrf-logo-clear');
+      const shapeButtons = document.querySelectorAll('.qrf-shapegroup button');
+      const posGrid = document.getElementById('qrf-posgrid');
+      const posButtons = posGrid.querySelectorAll('button');
+
+      const hContrast = document.getElementById('qrf-h-contrast');
+      const hEcc = document.getElementById('qrf-h-ecc');
+      const hLogo = document.getElementById('qrf-h-logo');
+
+      const copyBtn = document.getElementById('qrf-copy-png');
+      const copyLabel = document.getElementById('qrf-copy-label');
+      const resetBtn = document.getElementById('qrf-reset-btn');
+
+      // State
+      let activeType = DEFAULTS.type;
+      let fillMode = DEFAULTS.fillMode;
+      let logoDataUrl = null;
+      let logoPos = { x: 0, y: 0 };
+      let logoShape = DEFAULTS.logoShape;
+      let qr = null;
+      let liveOverlay = null;
+      let liveImg = null;
+      let renderTimer = null;
+
+      function escWifi(s) {
+        return (s || '').replace(/[\\;,:"]/g, (m) => '\\' + m);
+      }
+
+      function buildContent() {
+        switch (activeType) {
+          case 'url':
+            return inputs.url.value.trim() || 'https://itisnow.net';
+          case 'text':
+            return inputs.text.value || ' ';
+          case 'wifi':
+            return (
+              'WIFI:T:' +
+              inputs.wifiSec.value +
+              ';S:' +
+              escWifi(inputs.wifiSsid.value) +
+              ';P:' +
+              (inputs.wifiSec.value === 'nopass' ? '' : escWifi(inputs.wifiPass.value)) +
+              ';H:' +
+              (inputs.wifiHidden.checked ? 'true' : 'false') +
+              ';;'
+            );
+          case 'vcard': {
+            const fn = [inputs.vcFirst.value.trim(), inputs.vcLast.value.trim()].filter(Boolean).join(' ');
+            const lines = [
+              'BEGIN:VCARD',
+              'VERSION:3.0',
+              'N:' + inputs.vcLast.value.trim() + ';' + inputs.vcFirst.value.trim() + ';;;',
+              'FN:' + (fn || 'Contact')
+            ];
+            if (inputs.vcOrg.value.trim()) lines.push('ORG:' + inputs.vcOrg.value.trim());
+            if (inputs.vcPhone.value.trim()) lines.push('TEL:' + inputs.vcPhone.value.trim());
+            if (inputs.vcEmail.value.trim()) lines.push('EMAIL:' + inputs.vcEmail.value.trim());
+            if (inputs.vcUrl.value.trim()) lines.push('URL:' + inputs.vcUrl.value.trim());
+            lines.push('END:VCARD');
+            return lines.join('\n');
+          }
+          case 'email': {
+            const params = [];
+            if (inputs.emailSubject.value) params.push('subject=' + encodeURIComponent(inputs.emailSubject.value));
+            if (inputs.emailBody.value) params.push('body=' + encodeURIComponent(inputs.emailBody.value));
+            return 'mailto:' + inputs.emailAddr.value.trim() + (params.length ? '?' + params.join('&') : '');
+          }
+          case 'phone':
+            return 'tel:' + inputs.phoneNumber.value.trim();
+          case 'sms':
+            return (
+              'smsto:' +
+              inputs.smsNumber.value.trim() +
+              (inputs.smsMessage.value ? ':' + inputs.smsMessage.value : '')
+            );
+          default:
+            return ' ';
+        }
+      }
+
+      function getForegroundOptions(forColor) {
+        if (fillMode === 'gradient') {
+          const rot = (parseInt(gradAngle.value, 10) * Math.PI) / 180;
+          return {
+            gradient: {
+              type: gradType.value,
+              rotation: rot,
+              colorStops: [
+                { offset: 0, color: fg.value },
+                { offset: 1, color: fg2.value }
+              ]
+            }
+          };
+        }
+        return { color: forColor || fg.value, gradient: undefined };
+      }
+
+      function buildQrConfig(pixelSize, renderType) {
+        const fgOpts = getForegroundOptions(fg.value);
+        const scaledMargin = Math.round((parseInt(marginInput.value, 10) * pixelSize) / PREVIEW_SIZE);
+        return {
+          width: pixelSize,
+          height: pixelSize,
+          type: renderType,
+          data: buildContent(),
+          margin: scaledMargin,
+          qrOptions: { errorCorrectionLevel: ecc.value },
+          dotsOptions: Object.assign({ type: dotStyle.value }, fgOpts),
+          backgroundOptions: { color: bg.value },
+          cornersSquareOptions: Object.assign({ type: cornerSquareStyle.value }, fgOpts),
+          cornersDotOptions: Object.assign({ type: cornerDotStyle.value }, fgOpts)
+        };
+      }
+
+      function renderQR() {
+        const cfg = buildQrConfig(PREVIEW_SIZE, 'canvas');
+        if (!qr) {
+          holder.innerHTML = '';
+          qr = new QRCodeStyling(cfg);
+          qr.append(holder);
+        } else {
+          qr.update(cfg);
+        }
+        syncLogoOverlay();
+        updateHealth();
+      }
+
+      function scheduleRender() {
+        clearTimeout(renderTimer);
+        renderTimer = setTimeout(renderQR, 40);
+      }
+
+      function clampLogoPosition() {
+        const pct = parseInt(logoSize.value, 10);
+        const maxOffset = Math.max(0, 50 - pct / 2);
+        logoPos.x = Math.max(-maxOffset, Math.min(maxOffset, logoPos.x));
+        logoPos.y = Math.max(-maxOffset, Math.min(maxOffset, logoPos.y));
+      }
+
+      function shapeRadiusPct() {
+        if (logoShape === 'circle') return '50%';
+        if (logoShape === 'rounded') return '22%';
+        return '5%';
+      }
+
+      function ensureOverlayExists() {
+        if (liveOverlay && liveOverlay.parentNode === holder) return;
+        liveOverlay = document.createElement('div');
+        liveOverlay.className = 'qrf-logo-overlay';
+        liveOverlay.id = 'qrf-live-logo';
+
+        liveImg = document.createElement('img');
+        liveOverlay.appendChild(liveImg);
+        holder.appendChild(liveOverlay);
+        attachPointerDrag(liveOverlay);
+      }
+
+      function syncLogoOverlay() {
+        if (!logoDataUrl) {
+          if (liveOverlay && liveOverlay.parentNode) {
+            liveOverlay.parentNode.removeChild(liveOverlay);
+          }
+          liveOverlay = null;
+          liveImg = null;
+          return;
+        }
+
+        ensureOverlayExists();
+        clampLogoPosition();
+
+        const pct = parseInt(logoSize.value, 10);
+        const padPct = parseInt(logoPad.value, 10);
+
+        liveOverlay.style.width = pct + '%';
+        liveOverlay.style.height = pct + '%';
+        liveOverlay.style.left = (50 + logoPos.x - pct / 2) + '%';
+        liveOverlay.style.top = (50 + logoPos.y - pct / 2) + '%';
+        liveOverlay.style.background = logoBgCheck.checked ? bg.value : 'transparent';
+        liveOverlay.style.borderRadius = shapeRadiusPct();
+        liveOverlay.style.border = logoBorderCheck.checked ? '2px solid ' + fg.value : 'none';
+
+        if (liveImg.src !== logoDataUrl) {
+          liveImg.src = logoDataUrl;
+        }
+        const innerPct = Math.max(10, 100 - padPct * 2);
+        liveImg.style.width = innerPct + '%';
+        liveImg.style.height = innerPct + '%';
+      }
+
+      function attachPointerDrag(el) {
+        let dragging = false;
+        let startX = 0;
+        let startY = 0;
+        let startPos = { x: 0, y: 0 };
+
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          dragging = true;
+          el.classList.add('qrf-dragging');
+          el.setPointerCapture(e.pointerId);
+          startX = e.clientX;
+          startY = e.clientY;
+          startPos = { x: logoPos.x, y: logoPos.y };
+          e.preventDefault();
+        });
+
+        el.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const rect = holder.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+
+          const dxPct = ((e.clientX - startX) / rect.width) * 100;
+          const dyPct = ((e.clientY - startY) / rect.height) * 100;
+          logoPos.x = startPos.x + dxPct;
+          logoPos.y = startPos.y + dyPct;
+          clampLogoPosition();
+
+          const pct = parseInt(logoSize.value, 10);
+          el.style.left = (50 + logoPos.x - pct / 2) + '%';
+          el.style.top = (50 + logoPos.y - pct / 2) + '%';
+          clearPosGridActive();
+          updateHealth();
+        });
+
+        function endDrag(e) {
+          if (!dragging) return;
+          dragging = false;
+          el.classList.remove('qrf-dragging');
+          if (el.hasPointerCapture(e.pointerId)) {
+            el.releasePointerCapture(e.pointerId);
+          }
+        }
+
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
+      }
+
+      function clearPosGridActive() {
+        posButtons.forEach((b) => b.classList.remove('qrf-pos-active'));
+      }
+
+      function hexToLum(hex) {
+        const c = hex.replace('#', '');
+        const r = parseInt(c.substring(0, 2), 16) / 255;
+        const g = parseInt(c.substring(2, 4), 16) / 255;
+        const b = parseInt(c.substring(4, 6), 16) / 255;
+        const f = (x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      }
+
+      function contrastRatio(hex1, hex2) {
+        try {
+          const L1 = hexToLum(hex1);
+          const L2 = hexToLum(hex2);
+          return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+        } catch (e) {
+          return 21;
+        }
+      }
+
+      function updateHealth() {
+        let ratio = contrastRatio(fg.value, bg.value);
+        if (fillMode === 'gradient') {
+          ratio = Math.min(ratio, contrastRatio(fg2.value, bg.value));
+        }
+        const ratioStr = ratio.toFixed(1) + ':1';
+
+        const fgLum = hexToLum(fg.value);
+        const bgLum = hexToLum(bg.value);
+        const inverted = fgLum > bgLum + 0.15;
+
+        if (ratio >= 4.5 && !inverted) {
+          hContrast.textContent = ratioStr + ' · Good';
+          hContrast.className = 'qrf-badge qrf-badge-ok';
+        } else if (ratio >= 4.5 && inverted) {
+          hContrast.textContent = ratioStr + ' · Inverted';
+          hContrast.className = 'qrf-badge qrf-badge-warn';
+        } else if (ratio >= 2.8) {
+          hContrast.textContent = ratioStr + ' · Low';
+          hContrast.className = 'qrf-badge qrf-badge-warn';
+        } else {
+          hContrast.textContent = ratioStr + ' · Too low';
+          hContrast.className = 'qrf-badge qrf-badge-bad';
+        }
+
+        const eccLabels = { L: 'Low (7%)', M: 'Medium (15%)', Q: 'Quartile (25%)', H: 'High (30%)' };
+        hEcc.textContent = eccLabels[ecc.value] || ecc.value;
+        hEcc.className = 'qrf-badge ' + (ecc.value === 'L' && logoDataUrl ? 'qrf-badge-warn' : 'qrf-badge-ok');
+
+        if (logoDataUrl) {
+          const pct = parseInt(logoSize.value, 10);
+          const offCenter = Math.max(Math.abs(logoPos.x), Math.abs(logoPos.y));
+          const nearFinder = offCenter > 22 && pct > 16;
+          if (nearFinder) {
+            hLogo.textContent = 'Over finder zone';
+            hLogo.className = 'qrf-badge qrf-badge-bad';
+          } else if (pct > 25 && ecc.value !== 'H') {
+            hLogo.textContent = pct + '% · Raise ECC';
+            hLogo.className = 'qrf-badge qrf-badge-warn';
+          } else {
+            hLogo.textContent = pct + '% coverage';
+            hLogo.className = 'qrf-badge qrf-badge-ok';
+          }
+        } else {
+          hLogo.textContent = 'None';
+          hLogo.className = 'qrf-badge qrf-badge-ok';
+        }
+      }
+
+      // Tabs
+      typeTabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeType = btn.dataset.type;
+          typeTabs.forEach((b) => b.classList.toggle('qrf-tab-active', b === btn));
+          Object.keys(typeFields).forEach((k) => {
+            typeFields[k].style.display = k === activeType ? 'block' : 'none';
+          });
+          renderQR();
+        });
+      });
+
+      // Content inputs
+      Object.values(inputs).forEach((el) => {
+        const evt = el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input';
+        el.addEventListener(evt, scheduleRender);
+      });
+
+      // Fill mode
+      fillModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          fillMode = btn.dataset.fill;
+          fillModeBtns.forEach((b) => b.classList.toggle('qrf-seg-active', b === btn));
+          gradientControls.style.display = fillMode === 'gradient' ? 'block' : 'none';
+          qr = null;
+          renderQR();
+        });
+      });
+
+      function normalizeHex(raw) {
+        let v = raw.trim();
+        if (!v.startsWith('#')) v = '#' + v;
+        if (/^#[0-9A-Fa-f]{3}$/.test(v)) {
+          v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+        }
+        return /^#[0-9A-Fa-f]{6}$/.test(v) ? v.toLowerCase() : null;
+      }
+
+      function bindColorPair(colorInput, textInput) {
+        colorInput.addEventListener('input', () => {
+          textInput.value = colorInput.value;
+          scheduleRender();
+        });
+        textInput.addEventListener('input', () => {
+          const norm = normalizeHex(textInput.value);
+          if (norm) {
+            colorInput.value = norm;
+            scheduleRender();
+          }
+        });
+        textInput.addEventListener('blur', () => {
+          textInput.value = colorInput.value;
+        });
+      }
+
+      bindColorPair(fg, fgText);
+      bindColorPair(fg2, fg2Text);
+      bindColorPair(bg, bgText);
+
+      swapColorsBtn.addEventListener('click', () => {
+        const tmp = fg.value;
+        fg.value = bg.value;
+        fgText.value = fg.value;
+        bg.value = tmp;
+        bgText.value = bg.value;
+        renderQR();
+      });
+
+      gradType.addEventListener('change', () => {
+        gradAngleWrap.style.display = gradType.value === 'linear' ? 'block' : 'none';
+        renderQR();
+      });
+      gradAngle.addEventListener('input', () => {
+        gradAngleVal.textContent = gradAngle.value + '°';
+        scheduleRender();
+      });
+
+      marginInput.addEventListener('input', () => {
+        marginVal.textContent = marginInput.value + 'px';
+        scheduleRender();
+      });
+
+      ecc.addEventListener('change', renderQR);
+      [dotStyle, cornerSquareStyle, cornerDotStyle].forEach((el) => el.addEventListener('change', renderQR));
+
+      // Logo upload (click, drop, paste)
+      function loadLogoFile(file, labelText) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          logoDataUrl = ev.target.result;
+          logoPos = { x: 0, y: 0 };
+          clearPosGridActive();
+          posGrid.querySelector('[data-x="0"][data-y="0"]').classList.add('qrf-pos-active');
+          logoControls.style.display = 'block';
+          uploadLabel.textContent = labelText || file.name;
+          syncLogoOverlay();
+          updateHealth();
+        };
+        reader.readAsDataURL(file);
+      }
+
+      uploadZone.addEventListener('click', () => logoInput.click());
+      uploadZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          logoInput.click();
+        }
+      });
+
+      logoInput.addEventListener('change', (e) => {
+        if (e.target.files[0]) loadLogoFile(e.target.files[0]);
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        uploadZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          uploadZone.classList.add('qrf-dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        uploadZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          uploadZone.classList.remove('qrf-dragover');
+        });
+      });
+
+      uploadZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadLogoFile(file);
+      });
+
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            loadLogoFile(item.getAsFile(), 'Pasted image');
+            break;
+          }
+        }
+      });
+
+      logoSize.addEventListener('input', () => {
+        logoSizeVal.textContent = logoSize.value + '%';
+        syncLogoOverlay();
+        updateHealth();
+      });
+
+      logoPad.addEventListener('input', () => {
+        logoPadVal.textContent = logoPad.value + '%';
+        syncLogoOverlay();
+      });
+
+      logoBgCheck.addEventListener('change', syncLogoOverlay);
+      logoBorderCheck.addEventListener('change', syncLogoOverlay);
+
+      shapeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          shapeButtons.forEach((b) => b.classList.remove('qrf-seg-active'));
+          btn.classList.add('qrf-seg-active');
+          logoShape = btn.dataset.shape;
+          syncLogoOverlay();
+        });
+      });
+
+      posButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          clearPosGridActive();
+          btn.classList.add('qrf-pos-active');
+          logoPos = { x: parseInt(btn.dataset.x, 10), y: parseInt(btn.dataset.y, 10) };
+          syncLogoOverlay();
+          updateHealth();
+        });
+      });
+
+      logoClearBtn.addEventListener('click', () => {
+        logoDataUrl = null;
+        logoInput.value = '';
+        logoPos = { x: 0, y: 0 };
+        logoControls.style.display = 'none';
+        uploadLabel.textContent = 'Drop image, click, or paste';
+        syncLogoOverlay();
+        updateHealth();
+      });
+
+      function loadImage(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = src;
+        });
+      }
+
+      // High-res PNG builder
+      async function renderExportPngBlob(sizePx) {
+        const exportQr = new QRCodeStyling(buildQrConfig(sizePx, 'canvas'));
+        const qrBlob = await exportQr.getRawData('png');
+        const qrUrl = URL.createObjectURL(qrBlob);
+        let qrImg;
+        try {
+          qrImg = await loadImage(qrUrl);
+        } finally {
+          URL.revokeObjectURL(qrUrl);
+        }
+
+        const out = document.createElement('canvas');
+        out.width = sizePx;
+        out.height = sizePx;
+        const ctx = out.getContext('2d');
+        ctx.drawImage(qrImg, 0, 0, sizePx, sizePx);
+
+        if (logoDataUrl) {
+          const logoImg = await loadImage(logoDataUrl);
+          const pct = parseInt(logoSize.value, 10) / 100;
+          const padPct = parseInt(logoPad.value, 10) / 100;
           const dim = sizePx * pct;
-          const cx = sizePx/2 + (logoPos.x/100)*sizePx;
-          const cy = sizePx/2 + (logoPos.y/100)*sizePx;
-          const px = cx - dim/2, py = cy - dim/2;
+          const cx = sizePx / 2 + (logoPos.x / 100) * sizePx;
+          const cy = sizePx / 2 + (logoPos.y / 100) * sizePx;
+          const px = cx - dim / 2;
+          const py = cy - dim / 2;
           const pad = dim * padPct;
 
-          function plateClip(){
+          function tracePlate() {
             ctx.beginPath();
-            if(logoShape === 'circle'){
-              ctx.arc(cx, cy, dim/2, 0, Math.PI*2);
+            if (logoShape === 'circle') {
+              ctx.arc(cx, cy, dim / 2, 0, Math.PI * 2);
             } else {
-              const r = logoShape === 'rounded' ? dim*0.22 : dim*0.03;
-              const x0=px, y0=py, w=dim, h=dim;
-              ctx.moveTo(x0+r, y0);
-              ctx.arcTo(x0+w, y0, x0+w, y0+h, r);
-              ctx.arcTo(x0+w, y0+h, x0, y0+h, r);
-              ctx.arcTo(x0, y0+h, x0, y0, r);
-              ctx.arcTo(x0, y0, x0+w, y0, r);
+              const r = logoShape === 'rounded' ? dim * 0.22 : dim * 0.05;
+              ctx.moveTo(px + r, py);
+              ctx.arcTo(px + dim, py, px + dim, py + dim, r);
+              ctx.arcTo(px + dim, py + dim, px, py + dim, r);
+              ctx.arcTo(px, py + dim, px, py, r);
+              ctx.arcTo(px, py, px + dim, py, r);
             }
             ctx.closePath();
           }
 
-          if(logoBgCheck.checked){ ctx.save(); plateClip(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); }
-          if(logoBorderCheck.checked){
-            ctx.save(); plateClip();
-            ctx.lineWidth = Math.max(2, dim*0.02);
-            ctx.strokeStyle = fg.value;
-            ctx.stroke(); ctx.restore();
+          if (logoBgCheck.checked) {
+            ctx.save();
+            tracePlate();
+            ctx.fillStyle = bg.value;
+            ctx.fill();
+            ctx.restore();
           }
-          const inner = dim - pad*2;
-          const natW = logoImg.naturalWidth || 1, natH = logoImg.naturalHeight || 1;
-          const fitScale = Math.min(inner/natW, inner/natH);
-          const fitW = natW*fitScale, fitH = natH*fitScale;
-          const fitX = px + pad + (inner-fitW)/2;
-          const fitY = py + pad + (inner-fitH)/2;
-          ctx.save(); plateClip(); ctx.clip();
+
+          if (logoBorderCheck.checked) {
+            ctx.save();
+            tracePlate();
+            ctx.lineWidth = Math.max(2, dim * 0.025);
+            ctx.strokeStyle = fg.value;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const inner = Math.max(4, dim - pad * 2);
+          const natW = logoImg.naturalWidth || 1;
+          const natH = logoImg.naturalHeight || 1;
+          const fitScale = Math.min(inner / natW, inner / natH);
+          const fitW = natW * fitScale;
+          const fitH = natH * fitScale;
+          const fitX = px + pad + (inner - fitW) / 2;
+          const fitY = py + pad + (inner - fitH) / 2;
+
+          ctx.save();
+          tracePlate();
+          ctx.clip();
           ctx.drawImage(logoImg, fitX, fitY, fitW, fitH);
           ctx.restore();
-          finish();
-        };
-        logoImg.src = logoDataUrl;
-      } else {
-        finish();
+        }
+
+        return new Promise((resolve) => out.toBlob(resolve, 'image/png'));
       }
-    }, 100);
-  });
 
-  document.getElementById('qrf-download-svg').addEventListener('click', ()=>{
-    const sizePx = parseInt(size.value,10);
-    const svgQr = new QRCodeStyling({
-      width: sizePx,
-      height: sizePx,
-      type: 'svg',
-      data: buildContent(),
-      margin: 0,
-      qrOptions: { errorCorrectionLevel: ecc.value },
-      dotsOptions: { color: fg.value, type: dotStyle.value },
-      backgroundOptions: { color: bg.value },
-      cornersSquareOptions: { color: fg.value, type: cornerSquareStyle.value },
-      cornersDotOptions: { color: fg.value, type: cornerDotStyle.value }
-    });
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
 
-    svgQr.getRawData('svg').then(blob => {
-      const reader = new FileReader();
-      reader.onload = () => {
+      document.getElementById('qrf-download-png').addEventListener('click', async () => {
+        const sizePx = parseInt(exportSize.value, 10);
+        const blob = await renderExportPngBlob(sizePx);
+        triggerDownload(blob, 'qrforgery-' + activeType + '.png');
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        try {
+          const sizePx = parseInt(exportSize.value, 10);
+          const blob = await renderExportPngBlob(sizePx);
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          copyLabel.textContent = 'Copied';
+          setTimeout(() => {
+            copyLabel.textContent = 'Copy PNG';
+          }, 1600);
+        } catch (err) {
+          copyLabel.textContent = 'Unavailable';
+          setTimeout(() => {
+            copyLabel.textContent = 'Copy PNG';
+          }, 1600);
+        }
+      });
+
+      document.getElementById('qrf-download-svg').addEventListener('click', async () => {
+        const sizePx = parseInt(exportSize.value, 10);
+        const svgQr = new QRCodeStyling(buildQrConfig(sizePx, 'svg'));
+        const blob = await svgQr.getRawData('svg');
+        const svgTextRaw = await blob.text();
+
         const parser = new DOMParser();
-        const doc = parser.parseFromString(reader.result, 'image/svg+xml');
+        const doc = parser.parseFromString(svgTextRaw, 'image/svg+xml');
         const svgEl = doc.documentElement;
         svgEl.setAttribute('width', sizePx);
         svgEl.setAttribute('height', sizePx);
         svgEl.setAttribute('viewBox', '0 0 ' + sizePx + ' ' + sizePx);
 
-        if(logoDataUrl){
-          const pct = parseInt(logoSize.value,10)/100;
-          const padPct = parseInt(logoPad.value,10)/100;
+        if (logoDataUrl) {
+          const pct = parseInt(logoSize.value, 10) / 100;
+          const padPct = parseInt(logoPad.value, 10) / 100;
           const dim = sizePx * pct;
-          const cx = sizePx/2 + (logoPos.x/100)*sizePx;
-          const cy = sizePx/2 + (logoPos.y/100)*sizePx;
-          const px = cx - dim/2, py = cy - dim/2;
+          const cx = sizePx / 2 + (logoPos.x / 100) * sizePx;
+          const cy = sizePx / 2 + (logoPos.y / 100) * sizePx;
+          const px = cx - dim / 2;
+          const py = cy - dim / 2;
           const pad = dim * padPct;
           const ns = 'http://www.w3.org/2000/svg';
 
-          const defs = doc.createElementNS(ns, 'defs');
+          let defs = svgEl.querySelector('defs');
+          if (!defs) {
+            defs = doc.createElementNS(ns, 'defs');
+            svgEl.insertBefore(defs, svgEl.firstChild);
+          }
+
           const clip = doc.createElementNS(ns, 'clipPath');
           clip.setAttribute('id', 'qrfLogoClip');
           let clipShape;
-          if(logoShape === 'circle'){
+          if (logoShape === 'circle') {
             clipShape = doc.createElementNS(ns, 'circle');
-            clipShape.setAttribute('cx', cx); clipShape.setAttribute('cy', cy); clipShape.setAttribute('r', dim/2);
+            clipShape.setAttribute('cx', cx);
+            clipShape.setAttribute('cy', cy);
+            clipShape.setAttribute('r', dim / 2);
           } else {
             clipShape = doc.createElementNS(ns, 'rect');
-            clipShape.setAttribute('x', px); clipShape.setAttribute('y', py);
-            clipShape.setAttribute('width', dim); clipShape.setAttribute('height', dim);
-            clipShape.setAttribute('rx', logoShape === 'rounded' ? dim*0.22 : dim*0.03);
+            clipShape.setAttribute('x', px);
+            clipShape.setAttribute('y', py);
+            clipShape.setAttribute('width', dim);
+            clipShape.setAttribute('height', dim);
+            clipShape.setAttribute('rx', logoShape === 'rounded' ? dim * 0.22 : dim * 0.05);
           }
           clip.appendChild(clipShape);
           defs.appendChild(clip);
-          svgEl.appendChild(defs);
 
-          if(logoBgCheck.checked){
+          if (logoBgCheck.checked) {
             const plate = clipShape.cloneNode();
-            plate.setAttribute('fill', '#ffffff');
+            plate.setAttribute('fill', bg.value);
             svgEl.appendChild(plate);
           }
-          if(logoBorderCheck.checked){
+
+          if (logoBorderCheck.checked) {
             const ring = clipShape.cloneNode();
             ring.setAttribute('fill', 'none');
             ring.setAttribute('stroke', fg.value);
-            ring.setAttribute('stroke-width', Math.max(2, dim*0.02));
+            ring.setAttribute('stroke-width', Math.max(2, dim * 0.025));
             svgEl.appendChild(ring);
           }
 
           const image = doc.createElementNS(ns, 'image');
           image.setAttributeNS('http://www.w3.org/1999/xlink', 'href', logoDataUrl);
           image.setAttribute('href', logoDataUrl);
-          image.setAttribute('x', px+pad);
-          image.setAttribute('y', py+pad);
-          image.setAttribute('width', dim-pad*2);
-          image.setAttribute('height', dim-pad*2);
+          image.setAttribute('x', px + pad);
+          image.setAttribute('y', py + pad);
+          image.setAttribute('width', Math.max(4, dim - pad * 2));
+          image.setAttribute('height', Math.max(4, dim - pad * 2));
           image.setAttribute('clip-path', 'url(#qrfLogoClip)');
           image.setAttribute('preserveAspectRatio', 'xMidYMid meet');
           svgEl.appendChild(image);
         }
 
-        const svgText = new XMLSerializer().serializeToString(svgEl);
-        const outBlob = new Blob([svgText], {type:'image/svg+xml'});
-        const url = URL.createObjectURL(outBlob);
-        const link = document.createElement('a');
-        link.download = 'qrforger-code.svg';
-        link.href = url;
-        link.click();
-        URL.revokeObjectURL(url);
-      };
-      reader.readAsText(blob);
-    });
-  });
+        const finalSvg = new XMLSerializer().serializeToString(svgEl);
+        triggerDownload(new Blob([finalSvg], { type: 'image/svg+xml' }), 'qrforgery-' + activeType + '.svg');
+      });
 
-  renderQR();
-})();
-</script>
+      // Reset all controls
+      resetBtn.addEventListener('click', () => {
+        activeType = DEFAULTS.type;
+        typeTabs.forEach((b) => b.classList.toggle('qrf-tab-active', b.dataset.type === activeType));
+        Object.keys(typeFields).forEach((k) => {
+          typeFields[k].style.display = k === activeType ? 'block' : 'none';
+        });
+
+        inputs.url.value = DEFAULTS.url;
+        fg.value = fgText.value = DEFAULTS.fg;
+        fg2.value = fg2Text.value = DEFAULTS.fg2;
+        bg.value = bgText.value = DEFAULTS.bg;
+        fillMode = DEFAULTS.fillMode;
+        fillModeBtns.forEach((b) => b.classList.toggle('qrf-seg-active', b.dataset.fill === fillMode));
+        gradientControls.style.display = 'none';
+        gradType.value = DEFAULTS.gradType;
+        gradAngle.value = DEFAULTS.gradAngle;
+        gradAngleVal.textContent = DEFAULTS.gradAngle + '°';
+        gradAngleWrap.style.display = 'block';
+
+        marginInput.value = DEFAULTS.margin;
+        marginVal.textContent = DEFAULTS.margin + 'px';
+        ecc.value = DEFAULTS.ecc;
+        exportSize.value = DEFAULTS.exportSize;
+        dotStyle.value = DEFAULTS.dotStyle;
+        cornerSquareStyle.value = DEFAULTS.cornerSquare;
+        cornerDotStyle.value = DEFAULTS.cornerDot;
+
+        logoDataUrl = null;
+        logoInput.value = '';
+        logoPos = { x: 0, y: 0 };
+        clearPosGridActive();
+        posGrid.querySelector('[data-x="0"][data-y="0"]').classList.add('qrf-pos-active');
+        logoSize.value = DEFAULTS.logoSize;
+        logoSizeVal.textContent = DEFAULTS.logoSize + '%';
+        logoPad.value = DEFAULTS.logoPad;
+        logoPadVal.textContent = DEFAULTS.logoPad + '%';
+        logoShape = DEFAULTS.logoShape;
+        shapeButtons.forEach((b) => b.classList.toggle('qrf-seg-active', b.dataset.shape === logoShape));
+        logoBgCheck.checked = DEFAULTS.logoBg;
+        logoBorderCheck.checked = DEFAULTS.logoBorder;
+        logoControls.style.display = 'none';
+        uploadLabel.textContent = 'Drop image, click, or paste';
+
+        qr = null;
+        renderQR();
+      });
+
+      renderQR();
+    })();
+  </script>
+</body>
+</html>
