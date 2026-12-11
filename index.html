@@ -5,30 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QRforgery — QR Code Generator | ItIsNow</title>
   <meta name="description" content="Create and customize QR codes free, with live preview, custom colors, gradients, dot and corner styles, and a draggable logo mark. Download as PNG or SVG. By ItIsNow." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
   <style>
     :root {
-      --bg-page: #f4f3f0;
+      --page: #dbdbdd;
       --surface: #ffffff;
-      --surface-subtle: #faf9f7;
-      --border: #e4e1db;
-      --border-strong: #cfcac2;
-      --ink: #181715;
-      --ink-muted: #6e6a63;
-      --ink-faint: #9a958d;
-      --accent: #d9622b;
-      --accent-hover: #c55420;
-      --accent-tint: #fdf1eb;
-      --ok: #257a4b;
-      --ok-tint: #edf7f1;
+      --soft: #f5f5f7;
+      --soft-hover: #e8e8ed;
+      --line: #e5e5e5;
+      --line-strong: #d2d2d7;
+      --input-line: #c7c7cc;
+      --ink: #1d1d1f;
+      --muted: #6e6e73;
+      --pill-ink: #424245;
+      --red: #ee0000;
+      --red-dark: #cc0000;
+      --red-tint: rgba(238, 0, 0, 0.09);
+      --ok: #18743b;
+      --ok-tint: #e8f5ee;
       --warn: #b45309;
       --warn-tint: #fef5e7;
-      --bad: #b91c1c;
-      --bad-tint: #fef2f2;
-      --radius-sm: 6px;
-      --radius-md: 10px;
-      --radius-lg: 14px;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      --bad: #cc0000;
+      --bad-tint: #fdecec;
+      --radius-pill: 980px;
+      --radius-card: 16px;
+      --radius-input: 10px;
+      --radius-badge: 6px;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
@@ -39,104 +45,228 @@
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg-page);
+      background: var(--page);
       color: var(--ink);
       font-family: var(--font-sans);
+      line-height: 1.5;
       -webkit-font-smoothing: antialiased;
     }
 
-    .qrf-shell {
-      max-width: 1180px;
-      margin: 28px auto;
-      padding: 0 20px;
+    a {
+      color: inherit;
+      text-decoration: none;
     }
 
-    .qrf-root {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: 0 1px 2px rgba(24, 23, 21, 0.04), 0 8px 24px rgba(24, 23, 21, 0.04);
-      overflow: hidden;
+    :focus-visible {
+      outline: 3px solid var(--red);
+      outline-offset: 2px;
     }
 
-    /* Header */
-    .qrf-topbar {
+    /* Sticky frosted top nav matching itisnow.net/nav.css */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: 52px;
+      padding: 0 32px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding: 18px 24px;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.92);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--line);
     }
 
-    .qrf-brand {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-    }
-
-    .qrf-wordmark {
-      font-weight: 700;
-      font-size: 19px;
-      letter-spacing: -0.025em;
-      color: var(--ink);
-    }
-
-    .qrf-wordmark span {
-      color: var(--accent);
-    }
-
-    .qrf-byline {
-      font-size: 12.5px;
-      color: var(--ink-muted);
-    }
-
-    .qrf-top-actions {
-      display: flex;
+    .nav-brand {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
     }
 
-    .qrf-ghost-btn {
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      background: var(--soft);
+    }
+
+    .nav-links a.nav-active {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .nav-hamburger {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .nav-mobile-drawer {
+      display: none;
+      position: sticky;
+      top: 52px;
+      z-index: 99;
+      background: rgba(255, 255, 255, 0.97);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 20px 14px;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-mobile-drawer.open {
+      display: flex;
+    }
+
+    .nav-mobile-drawer a {
+      font-size: 15px;
+      font-weight: 500;
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: var(--ink);
+    }
+
+    .nav-mobile-drawer a.nav-active {
+      color: var(--red);
+      font-weight: 700;
+      background: var(--soft);
+    }
+
+    @media (max-width: 768px) {
+      .site-nav {
+        padding: 0 18px;
+      }
+      .nav-links {
+        display: none;
+      }
+      .nav-hamburger {
+        display: inline-flex;
+      }
+    }
+
+    /* Centered white sheet matching itisnow.net .wrapper */
+    .wrapper {
+      max-width: 1080px;
+      margin: 0 auto;
+      background: var(--surface);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Page header banner with 4px red bottom accent */
+    .qrf-hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 28px 32px 24px;
+      border-bottom: 4px solid var(--red);
+      background: var(--surface);
+    }
+
+    .qrf-eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--red);
+      margin-bottom: 6px;
+    }
+
+    .qrf-title {
+      margin: 0;
+      font-size: clamp(28px, 3.6vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .qrf-subtitle {
+      margin: 6px 0 0;
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 580px;
+    }
+
+    /* Pill buttons */
+    .btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--ink-muted);
-      padding: 6px 11px;
-      border-radius: var(--radius-sm);
-      font-size: 12.5px;
-      font-weight: 500;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 20px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 600;
       font-family: inherit;
       cursor: pointer;
-      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
     }
 
-    .qrf-ghost-btn:hover {
-      border-color: var(--border-strong);
+    .btn-primary {
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--red-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--soft);
       color: var(--ink);
-      background: var(--surface-subtle);
+      border-color: var(--line-strong);
     }
 
-    /* Main 3-column workbench */
+    .btn-secondary:hover {
+      background: var(--soft-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+
+    /* 3-column workbench */
     .qrf-body {
       display: grid;
-      grid-template-columns: minmax(290px, 1fr) minmax(320px, 1.08fr) minmax(290px, 1fr);
+      grid-template-columns: minmax(280px, 1fr) minmax(310px, 1.08fr) minmax(280px, 1fr);
     }
 
-    @media (max-width: 980px) {
-      .qrf-shell {
-        margin: 12px auto;
-        padding: 0 12px;
+    @media (max-width: 960px) {
+      .qrf-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 24px 20px 20px;
       }
       .qrf-body {
         grid-template-columns: 1fr;
       }
       .qrf-panel {
         border-right: none !important;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid var(--line);
       }
       .qrf-panel:last-child {
         border-bottom: none;
@@ -144,8 +274,8 @@
     }
 
     .qrf-panel {
-      padding: 22px 24px;
-      border-right: 1px solid var(--border);
+      padding: 24px;
+      border-right: 1px solid var(--line);
       min-width: 0;
     }
 
@@ -154,18 +284,18 @@
     }
 
     .qrf-section-title {
-      font-size: 11.5px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+      color: var(--red);
       margin: 0 0 14px 0;
     }
 
     .qrf-divider {
       height: 1px;
-      background: var(--border);
-      margin: 20px 0;
+      background: var(--line);
+      margin: 22px 0;
     }
 
     /* Form Controls */
@@ -179,9 +309,9 @@
 
     .qrf-label {
       display: block;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--ink-muted);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
       margin-bottom: 6px;
     }
 
@@ -200,7 +330,7 @@
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 600;
-      color: var(--ink);
+      color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
 
@@ -209,10 +339,10 @@
     .qrf-textarea {
       width: 100%;
       background: var(--surface);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--input-line);
       color: var(--ink);
-      padding: 8px 10px;
-      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      border-radius: var(--radius-input);
       font-size: 13.5px;
       font-family: inherit;
       outline: none;
@@ -221,24 +351,31 @@
 
     .qrf-textarea {
       resize: vertical;
-      min-height: 68px;
+      min-height: 70px;
       line-height: 1.45;
     }
 
     .qrf-select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
       appearance: none;
-      padding-right: 30px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236e6a63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      padding-right: 34px;
+      background-color: var(--surface);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
-      background-position: right 9px center;
+      background-position: right 11px center;
       cursor: pointer;
+    }
+
+    .qrf-select::-ms-expand {
+      display: none;
     }
 
     .qrf-input:focus,
     .qrf-select:focus,
     .qrf-textarea:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-tint);
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px var(--red-tint);
     }
 
     .qrf-row {
@@ -252,47 +389,46 @@
       min-width: 0;
     }
 
-    /* Type tabs */
+    /* Filter-pill style content type tabs */
     .qrf-tabgroup {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
-      gap: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
       margin-bottom: 16px;
     }
 
     .qrf-tabgroup button {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      color: var(--ink-muted);
-      padding: 6px 8px;
-      border-radius: var(--radius-sm);
+      background: var(--soft);
+      border: 1px solid var(--line-strong);
+      color: var(--pill-ink);
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
       cursor: pointer;
       font-size: 12.5px;
-      font-weight: 500;
+      font-weight: 600;
       font-family: inherit;
       transition: all 0.14s ease;
     }
 
     .qrf-tabgroup button:hover {
-      border-color: var(--border-strong);
+      background: var(--soft-hover);
       color: var(--ink);
     }
 
     .qrf-tabgroup button.qrf-tab-active {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-tint);
-      font-weight: 600;
+      background: var(--red);
+      border-color: var(--red);
+      color: #ffffff;
     }
 
     /* Segmented toggle */
     .qrf-segmented {
       display: flex;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 2px;
-      gap: 2px;
+      background: var(--soft);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      gap: 3px;
     }
 
     .qrf-segmented button {
@@ -303,11 +439,11 @@
       gap: 5px;
       background: transparent;
       border: none;
-      color: var(--ink-muted);
-      padding: 6px 8px;
-      border-radius: 4px;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
       font-size: 12.5px;
-      font-weight: 500;
+      font-weight: 600;
       font-family: inherit;
       cursor: pointer;
       transition: all 0.14s ease;
@@ -320,8 +456,7 @@
     .qrf-segmented button.qrf-seg-active {
       background: var(--surface);
       color: var(--ink);
-      font-weight: 600;
-      box-shadow: 0 1px 2px rgba(24, 23, 21, 0.08);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
 
     /* Color picker row */
@@ -338,14 +473,15 @@
       align-items: center;
       gap: 8px;
       background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      padding: 5px 8px;
-      transition: border-color 0.15s ease;
+      border: 1px solid var(--input-line);
+      border-radius: var(--radius-input);
+      padding: 6px 9px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .qrf-colorwrap:focus-within {
-      border-color: var(--accent);
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px var(--red-tint);
     }
 
     .qrf-colorwrap input[type="color"] {
@@ -354,7 +490,7 @@
       width: 22px;
       height: 22px;
       border: 1px solid rgba(0, 0, 0, 0.12);
-      border-radius: 4px;
+      border-radius: 6px;
       background: none;
       padding: 0;
       cursor: pointer;
@@ -367,7 +503,7 @@
 
     .qrf-colorwrap input[type="color"]::-webkit-color-swatch {
       border: none;
-      border-radius: 3px;
+      border-radius: 5px;
     }
 
     .qrf-colorwrap input[type="text"] {
@@ -382,23 +518,23 @@
     }
 
     .qrf-icon-btn {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      color: var(--ink-muted);
+      background: var(--soft);
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      color: var(--ink);
       cursor: pointer;
-      transition: all 0.14s ease;
+      transition: background 0.14s ease, border-color 0.14s ease;
     }
 
     .qrf-icon-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
+      background: var(--soft-hover);
+      border-color: var(--input-line);
     }
 
     /* Range sliders */
@@ -408,21 +544,21 @@
       width: 100%;
       height: 4px;
       border-radius: 2px;
-      background: var(--border-strong);
+      background: var(--line-strong);
       outline: none;
-      margin: 6px 0 2px;
+      margin: 7px 0 2px;
     }
 
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      background: var(--accent);
+      background: var(--red);
       cursor: pointer;
       border: 2px solid var(--surface);
-      box-shadow: 0 0 0 1px var(--border-strong), 0 1px 3px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 0 0 1px var(--line-strong), 0 1px 3px rgba(0, 0, 0, 0.18);
       transition: transform 0.1s ease;
     }
 
@@ -437,15 +573,15 @@
       gap: 8px;
       font-size: 13px;
       color: var(--ink);
-      margin-top: 8px;
+      margin-top: 9px;
       cursor: pointer;
       user-select: none;
     }
 
     .qrf-check input {
-      accent-color: var(--accent);
-      width: 15px;
-      height: 15px;
+      accent-color: var(--red);
+      width: 16px;
+      height: 16px;
       margin: 0;
       cursor: pointer;
     }
@@ -455,7 +591,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      background: var(--surface-subtle);
+      background: var(--soft);
     }
 
     .qrf-preview-panel .qrf-section-title {
@@ -464,18 +600,17 @@
 
     .qrf-stage-wrap {
       width: 100%;
-      max-width: 300px;
+      max-width: 304px;
       aspect-ratio: 1 / 1;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-      background-color: #efede8;
-      background-image: radial-gradient(#d7d3cb 1px, transparent 1px);
-      background-size: 14px 14px;
+      border-radius: var(--radius-card);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 18px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
     }
 
     #qrf-canvas-holder {
@@ -485,9 +620,8 @@
       align-items: center;
       justify-content: center;
       position: relative;
-      border-radius: 4px;
+      border-radius: 8px;
       overflow: hidden;
-      box-shadow: 0 2px 10px rgba(24, 23, 21, 0.08);
     }
 
     #qrf-canvas-holder canvas,
@@ -511,12 +645,12 @@
 
     .qrf-logo-overlay.qrf-dragging {
       cursor: grabbing;
-      outline: 1.5px dashed var(--accent);
+      outline: 2px dashed var(--red);
       outline-offset: 2px;
     }
 
     .qrf-logo-overlay:hover {
-      outline: 1.5px dashed var(--accent);
+      outline: 2px dashed var(--red);
       outline-offset: 2px;
     }
 
@@ -529,10 +663,14 @@
     /* Export controls */
     .qrf-export-box {
       width: 100%;
-      max-width: 300px;
+      max-width: 304px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
+    }
+
+    .qrf-export-box .btn-primary {
+      width: 100%;
     }
 
     .qrf-export-row {
@@ -540,43 +678,15 @@
       gap: 8px;
     }
 
-    .qrf-btn {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      color: var(--ink);
-      padding: 10px 13px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      font-family: inherit;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      transition: all 0.14s ease;
-    }
-
-    .qrf-btn:hover {
-      border-color: var(--ink-muted);
-      background: var(--surface-subtle);
-    }
-
-    .qrf-btn-primary {
-      width: 100%;
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    .qrf-btn-primary:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-    }
-
-    .qrf-export-row .qrf-btn {
+    .qrf-export-row .btn {
       flex: 1;
+      padding: 9px 14px;
+      font-size: 13px;
+      background: var(--surface);
+    }
+
+    .qrf-export-row .btn:hover {
+      background: var(--soft-hover);
     }
 
     .qrf-export-meta {
@@ -588,34 +698,36 @@
     }
 
     .qrf-export-meta span {
-      font-size: 12px;
-      color: var(--ink-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
     }
 
     .qrf-export-meta .qrf-select {
       width: auto;
-      padding: 4px 26px 4px 8px;
+      padding: 5px 30px 5px 10px;
       font-size: 12px;
       font-family: var(--font-mono);
+      border-radius: 8px;
     }
 
-    /* Scanability readout */
+    /* Scanability readout card */
     .qrf-health {
       margin-top: 16px;
       width: 100%;
-      max-width: 300px;
+      max-width: 304px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      padding: 14px 16px;
     }
 
     .qrf-health-title {
       font-size: 11.5px;
-      font-weight: 600;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+      color: var(--red);
       margin-bottom: 10px;
     }
 
@@ -625,15 +737,15 @@
       align-items: center;
       font-size: 12.5px;
       padding: 4px 0;
-      color: var(--ink-muted);
+      color: var(--muted);
     }
 
     .qrf-badge {
       font-size: 11.5px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-      padding: 2px 7px;
-      border-radius: 999px;
+      padding: 2px 8px;
+      border-radius: var(--radius-badge);
     }
 
     .qrf-badge-ok {
@@ -652,24 +764,25 @@
     }
 
     .qrf-hint {
-      font-size: 11.5px;
-      color: var(--ink-faint);
-      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 12px 0 0;
       text-align: center;
       line-height: 1.5;
     }
 
     /* Upload zone */
     .qrf-upload {
-      border: 1.5px dashed var(--border-strong);
-      border-radius: var(--radius-sm);
-      padding: 16px 12px;
+      border: 1.5px dashed var(--input-line);
+      border-radius: var(--radius-card);
+      padding: 18px 14px;
       text-align: center;
-      font-size: 12.5px;
-      color: var(--ink-muted);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
       cursor: pointer;
       transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
-      background: var(--surface-subtle);
+      background: var(--soft);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -678,19 +791,20 @@
 
     .qrf-upload:hover,
     .qrf-upload.qrf-dragover {
-      border-color: var(--accent);
-      background: var(--accent-tint);
-      color: var(--accent);
+      border-color: var(--red);
+      background: var(--red-tint);
+      color: var(--red);
     }
 
     .qrf-upload-sub {
-      font-size: 11px;
-      color: var(--ink-faint);
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--muted);
     }
 
     .qrf-upload.qrf-dragover .qrf-upload-sub,
     .qrf-upload:hover .qrf-upload-sub {
-      color: var(--accent);
+      color: var(--red);
     }
 
     /* Position 3x3 grid */
@@ -703,17 +817,17 @@
     .qrf-posgrid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      width: 78px;
+      gap: 5px;
+      width: 82px;
       flex-shrink: 0;
     }
 
     .qrf-posgrid button {
       width: 100%;
       aspect-ratio: 1 / 1;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 4px;
+      background: var(--soft);
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
       cursor: pointer;
       position: relative;
       padding: 0;
@@ -721,12 +835,12 @@
     }
 
     .qrf-posgrid button:hover {
-      border-color: var(--accent);
+      border-color: var(--red);
     }
 
     .qrf-posgrid button.qrf-pos-active {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: var(--red);
+      border-color: var(--red);
     }
 
     .qrf-posgrid button::after {
@@ -737,7 +851,7 @@
       width: 4px;
       height: 4px;
       border-radius: 50%;
-      background: var(--ink-muted);
+      background: var(--muted);
       transform: translate(-50%, -50%);
     }
 
@@ -747,416 +861,529 @@
 
     .qrf-pos-note {
       font-size: 12px;
-      color: var(--ink-muted);
+      color: var(--muted);
       line-height: 1.45;
     }
 
-    .qrf-btn-danger-outline {
+    .qrf-btn-remove {
       width: 100%;
-      color: var(--bad);
-      border-color: #f3c6c6;
+      margin-top: 14px;
+      color: var(--red);
       background: var(--surface);
-      margin-top: 12px;
+      border: 1px solid #f3c4c4;
     }
 
-    .qrf-btn-danger-outline:hover {
+    .qrf-btn-remove:hover {
       background: var(--bad-tint);
-      border-color: #e59a9a;
+      border-color: var(--red);
+    }
+
+    /* Red gradient footer matching itisnow.net/site.css */
+    .site-footer {
+      background: linear-gradient(135deg, var(--red-dark), #7f1d1d);
+      color: #ffffff;
+      padding: 36px 32px 28px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .footer-brand {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .footer-copy {
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.82);
+      max-width: 340px;
+      margin: 0;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .footer-links a:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    .footer-bottom {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    @media (max-width: 768px) {
+      .site-footer {
+        padding: 28px 20px 22px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="qrf-shell">
-    <div class="qrf-root">
-      <header class="qrf-topbar">
-        <div class="qrf-brand">
-          <div class="qrf-wordmark">QR<span>forgery</span></div>
-          <div class="qrf-byline">by ItIsNow</div>
+  <nav class="site-nav" aria-label="Primary navigation">
+    <a class="nav-brand" href="https://itisnow.net" aria-label="ItIsNow Home">
+      <svg width="86" height="28" viewBox="0 0 112 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <text x="0" y="23" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="22" letter-spacing="-0.6" fill="#ee0000">ItIsNow.</text>
+        <path d="M2 30 Q 12 26, 22 30 T 42 30 T 62 30 T 82 30 T 102 30" stroke="#ee0000" stroke-width="2.4" stroke-linecap="round" fill="none" />
+      </svg>
+    </a>
+
+    <div class="nav-links">
+      <a href="https://itisnow.net">Home</a>
+      <a href="https://itisnow.net/projects">Projects</a>
+      <a href="#" class="nav-active">QRforgery</a>
+      <a href="https://itisnow.net/contact.html">Contact</a>
+    </div>
+
+    <button type="button" class="nav-hamburger" id="qrf-nav-toggle" aria-label="Toggle menu" aria-expanded="false">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    </button>
+  </nav>
+
+  <div class="nav-mobile-drawer" id="qrf-nav-drawer">
+    <a href="https://itisnow.net">Home</a>
+    <a href="https://itisnow.net/projects">Projects</a>
+    <a href="#" class="nav-active">QRforgery</a>
+    <a href="https://itisnow.net/contact.html">Contact</a>
+  </div>
+
+  <div class="wrapper">
+    <header class="qrf-hero">
+      <div>
+        <div class="qrf-eyebrow">ItIsNow Web Tools</div>
+        <h1 class="qrf-title">QRforgery</h1>
+        <p class="qrf-subtitle">Create and customize QR codes with live preview, foreground gradients, vector SVG export, and a draggable center logo.</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="qrf-reset-btn" title="Reset all settings to defaults">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset
+      </button>
+    </header>
+
+    <main class="qrf-body">
+      <!-- Column 1: Content & Colors -->
+      <section class="qrf-panel">
+        <h2 class="qrf-section-title">Content</h2>
+
+        <div class="qrf-tabgroup" id="qrf-type-tabs" role="tablist">
+          <button type="button" data-type="url" class="qrf-tab-active">URL</button>
+          <button type="button" data-type="text">Text</button>
+          <button type="button" data-type="wifi">Wi-Fi</button>
+          <button type="button" data-type="vcard">vCard</button>
+          <button type="button" data-type="email">Email</button>
+          <button type="button" data-type="phone">Phone</button>
+          <button type="button" data-type="sms">SMS</button>
         </div>
-        <div class="qrf-top-actions">
-          <button type="button" class="qrf-ghost-btn" id="qrf-reset-btn" title="Reset all settings to defaults">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-            Reset
-          </button>
+
+        <div id="qrf-fields-url" class="qrf-typefields">
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-url">Destination URL</label>
+            <input class="qrf-input" id="qrf-url" type="url" placeholder="https://itisnow.net" value="https://itisnow.net" />
+          </div>
         </div>
-      </header>
 
-      <div class="qrf-body">
-        <!-- Column 1: Content & Colors -->
-        <section class="qrf-panel">
-          <h2 class="qrf-section-title">Content</h2>
-
-          <div class="qrf-tabgroup" id="qrf-type-tabs" role="tablist">
-            <button type="button" data-type="url" class="qrf-tab-active">URL</button>
-            <button type="button" data-type="text">Text</button>
-            <button type="button" data-type="wifi">Wi-Fi</button>
-            <button type="button" data-type="vcard">vCard</button>
-            <button type="button" data-type="email">Email</button>
-            <button type="button" data-type="phone">Phone</button>
-            <button type="button" data-type="sms">SMS</button>
-          </div>
-
-          <div id="qrf-fields-url" class="qrf-typefields">
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-url">Destination URL</label>
-              <input class="qrf-input" id="qrf-url" type="url" placeholder="https://itisnow.net" value="https://itisnow.net" />
-            </div>
-          </div>
-
-          <div id="qrf-fields-text" class="qrf-typefields" style="display:none;">
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-text">Plain text</label>
-              <textarea class="qrf-textarea" id="qrf-text" placeholder="Enter any text or note"></textarea>
-            </div>
-          </div>
-
-          <div id="qrf-fields-wifi" class="qrf-typefields" style="display:none;">
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-wifi-ssid">Network name (SSID)</label>
-              <input class="qrf-input" id="qrf-wifi-ssid" placeholder="StudioWiFi" />
-            </div>
-            <div class="qrf-row">
-              <div class="qrf-field">
-                <label class="qrf-label" for="qrf-wifi-pass">Password</label>
-                <input class="qrf-input" id="qrf-wifi-pass" type="text" placeholder="Password" />
-              </div>
-              <div class="qrf-field">
-                <label class="qrf-label" for="qrf-wifi-sec">Security</label>
-                <select class="qrf-select" id="qrf-wifi-sec">
-                  <option value="WPA" selected>WPA / WPA2</option>
-                  <option value="WEP">WEP</option>
-                  <option value="nopass">None (open)</option>
-                </select>
-              </div>
-            </div>
-            <label class="qrf-check">
-              <input type="checkbox" id="qrf-wifi-hidden" />
-              <span>Hidden network</span>
-            </label>
-          </div>
-
-          <div id="qrf-fields-vcard" class="qrf-typefields" style="display:none;">
-            <div class="qrf-row">
-              <div class="qrf-field">
-                <label class="qrf-label" for="qrf-vc-first">First name</label>
-                <input class="qrf-input" id="qrf-vc-first" placeholder="Alex" />
-              </div>
-              <div class="qrf-field">
-                <label class="qrf-label" for="qrf-vc-last">Last name</label>
-                <input class="qrf-input" id="qrf-vc-last" placeholder="Mercer" />
-              </div>
-            </div>
-            <div class="qrf-row">
-              <div class="qrf-field">
-                <label class="qrf-label" for="qrf-vc-phone">Phone</label>
-                <input class="qrf-input" id="qrf-vc-phone" placeholder="+44 7700 900077" />
-              </div>
-              <div class="qrf-field">
-                <label class="qrf-label" for="qrf-vc-org">Organization</label>
-                <input class="qrf-input" id="qrf-vc-org" placeholder="ItIsNow" />
-              </div>
-            </div>
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-vc-email">Email</label>
-              <input class="qrf-input" id="qrf-vc-email" type="email" placeholder="alex@itisnow.net" />
-            </div>
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-vc-url">Website</label>
-              <input class="qrf-input" id="qrf-vc-url" type="url" placeholder="https://itisnow.net" />
-            </div>
-          </div>
-
-          <div id="qrf-fields-email" class="qrf-typefields" style="display:none;">
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-email-addr">Email address</label>
-              <input class="qrf-input" id="qrf-email-addr" type="email" placeholder="you@itisnow.net" />
-            </div>
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-email-subject">Subject</label>
-              <input class="qrf-input" id="qrf-email-subject" placeholder="Optional" />
-            </div>
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-email-body">Message</label>
-              <textarea class="qrf-textarea" id="qrf-email-body" placeholder="Optional"></textarea>
-            </div>
-          </div>
-
-          <div id="qrf-fields-phone" class="qrf-typefields" style="display:none;">
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-phone-number">Phone number</label>
-              <input class="qrf-input" id="qrf-phone-number" type="tel" placeholder="+441234567890" />
-            </div>
-          </div>
-
-          <div id="qrf-fields-sms" class="qrf-typefields" style="display:none;">
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-sms-number">Phone number</label>
-              <input class="qrf-input" id="qrf-sms-number" type="tel" placeholder="+441234567890" />
-            </div>
-            <div class="qrf-field">
-              <label class="qrf-label" for="qrf-sms-message">Message</label>
-              <textarea class="qrf-textarea" id="qrf-sms-message" placeholder="Optional"></textarea>
-            </div>
-          </div>
-
-          <div class="qrf-divider"></div>
-
-          <h2 class="qrf-section-title">Colors &amp; Tolerance</h2>
-
+        <div id="qrf-fields-text" class="qrf-typefields" style="display:none;">
           <div class="qrf-field">
-            <label class="qrf-label">Foreground fill</label>
-            <div class="qrf-segmented" id="qrf-fill-mode">
-              <button type="button" data-fill="solid" class="qrf-seg-active">Solid</button>
-              <button type="button" data-fill="gradient">Gradient</button>
-            </div>
+            <label class="qrf-label" for="qrf-text">Plain text</label>
+            <textarea class="qrf-textarea" id="qrf-text" placeholder="Enter any text or note"></textarea>
           </div>
+        </div>
 
+        <div id="qrf-fields-wifi" class="qrf-typefields" style="display:none;">
           <div class="qrf-field">
-            <div class="qrf-label-row">
-              <span class="qrf-label" id="qrf-fg-label">Foreground &amp; Background</span>
-            </div>
-            <div class="qrf-color-pair">
-              <div class="qrf-colorwrap" title="Foreground color">
-                <input type="color" id="qrf-fg" value="#181715" />
-                <input type="text" id="qrf-fg-text" value="#181715" maxlength="7" />
-              </div>
-              <button type="button" class="qrf-icon-btn" id="qrf-swap-colors" title="Swap foreground and background">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>
-              </button>
-              <div class="qrf-colorwrap" title="Background color">
-                <input type="color" id="qrf-bg" value="#ffffff" />
-                <input type="text" id="qrf-bg-text" value="#ffffff" maxlength="7" />
-              </div>
-            </div>
+            <label class="qrf-label" for="qrf-wifi-ssid">Network name (SSID)</label>
+            <input class="qrf-input" id="qrf-wifi-ssid" placeholder="StudioWiFi" />
           </div>
-
-          <div id="qrf-gradient-controls" style="display:none;">
-            <div class="qrf-row qrf-field">
-              <div>
-                <label class="qrf-label">Second color</label>
-                <div class="qrf-colorwrap">
-                  <input type="color" id="qrf-fg2" value="#d9622b" />
-                  <input type="text" id="qrf-fg2-text" value="#d9622b" maxlength="7" />
-                </div>
-              </div>
-              <div>
-                <label class="qrf-label" for="qrf-grad-type">Gradient</label>
-                <select class="qrf-select" id="qrf-grad-type">
-                  <option value="linear" selected>Linear</option>
-                  <option value="radial">Radial</option>
-                </select>
-              </div>
-            </div>
-            <div class="qrf-field" id="qrf-grad-angle-wrap">
-              <div class="qrf-label-row">
-                <label class="qrf-label" for="qrf-grad-angle">Angle</label>
-                <span class="qrf-val" id="qrf-grad-angle-val">45°</span>
-              </div>
-              <input type="range" id="qrf-grad-angle" min="0" max="360" step="15" value="45" />
-            </div>
-          </div>
-
-          <div class="qrf-field">
-            <div class="qrf-label-row">
-              <label class="qrf-label" for="qrf-margin">Quiet zone</label>
-              <span class="qrf-val" id="qrf-margin-val">16px</span>
-            </div>
-            <input type="range" id="qrf-margin" min="0" max="40" step="2" value="16" />
-          </div>
-
-          <div class="qrf-field">
-            <label class="qrf-label" for="qrf-ecc">Error correction</label>
-            <select class="qrf-select" id="qrf-ecc">
-              <option value="L">L — Low (7%)</option>
-              <option value="M" selected>M — Medium (15%)</option>
-              <option value="Q">Q — Quartile (25%)</option>
-              <option value="H">H — High (30%) — recommended for logos</option>
-            </select>
-          </div>
-        </section>
-
-        <!-- Column 2: Preview & Export -->
-        <section class="qrf-panel qrf-preview-panel">
-          <h2 class="qrf-section-title">Preview</h2>
-
-          <div class="qrf-stage-wrap">
-            <div id="qrf-canvas-holder"></div>
-          </div>
-
-          <div class="qrf-export-box">
-            <div class="qrf-export-meta">
-              <span>PNG export size</span>
-              <select class="qrf-select" id="qrf-export-size" aria-label="PNG export size">
-                <option value="512">512 × 512 px</option>
-                <option value="1024" selected>1024 × 1024 px</option>
-                <option value="2048">2048 × 2048 px</option>
-              </select>
-            </div>
-
-            <button type="button" class="qrf-btn qrf-btn-primary" id="qrf-download-png">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Download PNG
-            </button>
-
-            <div class="qrf-export-row">
-              <button type="button" class="qrf-btn" id="qrf-download-svg">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                SVG
-              </button>
-              <button type="button" class="qrf-btn" id="qrf-copy-png">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                <span id="qrf-copy-label">Copy PNG</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="qrf-health">
-            <div class="qrf-health-title">Scanability</div>
-            <div class="qrf-health-row">
-              <span>Contrast</span>
-              <span id="qrf-h-contrast" class="qrf-badge qrf-badge-ok">17.8:1 · Good</span>
-            </div>
-            <div class="qrf-health-row">
-              <span>Error correction</span>
-              <span id="qrf-h-ecc" class="qrf-badge qrf-badge-ok">Medium (15%)</span>
-            </div>
-            <div class="qrf-health-row">
-              <span>Center logo</span>
-              <span id="qrf-h-logo" class="qrf-badge qrf-badge-ok">None</span>
-            </div>
-          </div>
-
-          <p class="qrf-hint">
-            Drag the center mark directly on the preview.<br />
-            Both PNG and SVG exports include your mark and shape.
-          </p>
-        </section>
-
-        <!-- Column 3: Style & Center Logo -->
-        <section class="qrf-panel">
-          <h2 class="qrf-section-title">Geometry</h2>
-
-          <div class="qrf-field">
-            <label class="qrf-label" for="qrf-dotstyle">Module style</label>
-            <select class="qrf-select" id="qrf-dotstyle">
-              <option value="square">Square</option>
-              <option value="dots">Dots</option>
-              <option value="rounded">Rounded</option>
-              <option value="classy">Classy</option>
-              <option value="classy-rounded">Classy rounded</option>
-              <option value="extra-rounded" selected>Extra rounded</option>
-            </select>
-          </div>
-
           <div class="qrf-row">
             <div class="qrf-field">
-              <label class="qrf-label" for="qrf-cornersquare">Finder frame</label>
-              <select class="qrf-select" id="qrf-cornersquare">
-                <option value="square">Square</option>
-                <option value="dot">Circle</option>
-                <option value="extra-rounded" selected>Rounded</option>
-              </select>
+              <label class="qrf-label" for="qrf-wifi-pass">Password</label>
+              <input class="qrf-input" id="qrf-wifi-pass" type="text" placeholder="Password" />
             </div>
             <div class="qrf-field">
-              <label class="qrf-label" for="qrf-cornerdot">Finder center</label>
-              <select class="qrf-select" id="qrf-cornerdot">
-                <option value="square">Square</option>
-                <option value="dot" selected>Dot</option>
+              <label class="qrf-label" for="qrf-wifi-sec">Security</label>
+              <select class="qrf-select" id="qrf-wifi-sec">
+                <option value="WPA" selected>WPA / WPA2</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">None (open)</option>
               </select>
             </div>
           </div>
+          <label class="qrf-check">
+            <input type="checkbox" id="qrf-wifi-hidden" />
+            <span>Hidden network</span>
+          </label>
+        </div>
 
-          <div class="qrf-divider"></div>
+        <div id="qrf-fields-vcard" class="qrf-typefields" style="display:none;">
+          <div class="qrf-row">
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-vc-first">First name</label>
+              <input class="qrf-input" id="qrf-vc-first" placeholder="Alex" />
+            </div>
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-vc-last">Last name</label>
+              <input class="qrf-input" id="qrf-vc-last" placeholder="Mercer" />
+            </div>
+          </div>
+          <div class="qrf-row">
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-vc-phone">Phone</label>
+              <input class="qrf-input" id="qrf-vc-phone" placeholder="+44 7700 900077" />
+            </div>
+            <div class="qrf-field">
+              <label class="qrf-label" for="qrf-vc-org">Organization</label>
+              <input class="qrf-input" id="qrf-vc-org" placeholder="ItIsNow" />
+            </div>
+          </div>
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-vc-email">Email</label>
+            <input class="qrf-input" id="qrf-vc-email" type="email" placeholder="alex@itisnow.net" />
+          </div>
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-vc-url">Website</label>
+            <input class="qrf-input" id="qrf-vc-url" type="url" placeholder="https://itisnow.net" />
+          </div>
+        </div>
 
-          <h2 class="qrf-section-title">Center Logo</h2>
+        <div id="qrf-fields-email" class="qrf-typefields" style="display:none;">
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-email-addr">Email address</label>
+            <input class="qrf-input" id="qrf-email-addr" type="email" placeholder="you@itisnow.net" />
+          </div>
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-email-subject">Subject</label>
+            <input class="qrf-input" id="qrf-email-subject" placeholder="Optional" />
+          </div>
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-email-body">Message</label>
+            <textarea class="qrf-textarea" id="qrf-email-body" placeholder="Optional"></textarea>
+          </div>
+        </div>
+
+        <div id="qrf-fields-phone" class="qrf-typefields" style="display:none;">
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-phone-number">Phone number</label>
+            <input class="qrf-input" id="qrf-phone-number" type="tel" placeholder="+441234567890" />
+          </div>
+        </div>
+
+        <div id="qrf-fields-sms" class="qrf-typefields" style="display:none;">
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-sms-number">Phone number</label>
+            <input class="qrf-input" id="qrf-sms-number" type="tel" placeholder="+441234567890" />
+          </div>
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-sms-message">Message</label>
+            <textarea class="qrf-textarea" id="qrf-sms-message" placeholder="Optional"></textarea>
+          </div>
+        </div>
+
+        <div class="qrf-divider"></div>
+
+        <h2 class="qrf-section-title">Colors &amp; Tolerance</h2>
+
+        <div class="qrf-field">
+          <label class="qrf-label">Foreground fill</label>
+          <div class="qrf-segmented" id="qrf-fill-mode">
+            <button type="button" data-fill="solid" class="qrf-seg-active">Solid</button>
+            <button type="button" data-fill="gradient">Gradient</button>
+          </div>
+        </div>
+
+        <div class="qrf-field">
+          <div class="qrf-label-row">
+            <span class="qrf-label">Foreground &amp; Background</span>
+          </div>
+          <div class="qrf-color-pair">
+            <div class="qrf-colorwrap" title="Foreground color">
+              <input type="color" id="qrf-fg" value="#1d1d1f" />
+              <input type="text" id="qrf-fg-text" value="#1d1d1f" maxlength="7" />
+            </div>
+            <button type="button" class="qrf-icon-btn" id="qrf-swap-colors" title="Swap foreground and background">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>
+            </button>
+            <div class="qrf-colorwrap" title="Background color">
+              <input type="color" id="qrf-bg" value="#ffffff" />
+              <input type="text" id="qrf-bg-text" value="#ffffff" maxlength="7" />
+            </div>
+          </div>
+        </div>
+
+        <div id="qrf-gradient-controls" style="display:none;">
+          <div class="qrf-row qrf-field">
+            <div>
+              <label class="qrf-label">Second color</label>
+              <div class="qrf-colorwrap">
+                <input type="color" id="qrf-fg2" value="#ee0000" />
+                <input type="text" id="qrf-fg2-text" value="#ee0000" maxlength="7" />
+              </div>
+            </div>
+            <div>
+              <label class="qrf-label" for="qrf-grad-type">Gradient</label>
+              <select class="qrf-select" id="qrf-grad-type">
+                <option value="linear" selected>Linear</option>
+                <option value="radial">Radial</option>
+              </select>
+            </div>
+          </div>
+          <div class="qrf-field" id="qrf-grad-angle-wrap">
+            <div class="qrf-label-row">
+              <label class="qrf-label" for="qrf-grad-angle">Angle</label>
+              <span class="qrf-val" id="qrf-grad-angle-val">45°</span>
+            </div>
+            <input type="range" id="qrf-grad-angle" min="0" max="360" step="15" value="45" />
+          </div>
+        </div>
+
+        <div class="qrf-field">
+          <div class="qrf-label-row">
+            <label class="qrf-label" for="qrf-margin">Quiet zone</label>
+            <span class="qrf-val" id="qrf-margin-val">16px</span>
+          </div>
+          <input type="range" id="qrf-margin" min="0" max="40" step="2" value="16" />
+        </div>
+
+        <div class="qrf-field">
+          <label class="qrf-label" for="qrf-ecc">Error correction</label>
+          <select class="qrf-select" id="qrf-ecc">
+            <option value="L">L — Low (7%)</option>
+            <option value="M" selected>M — Medium (15%)</option>
+            <option value="Q">Q — Quartile (25%)</option>
+            <option value="H">H — High (30%) — recommended for logos</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Column 2: Preview & Export -->
+      <section class="qrf-panel qrf-preview-panel">
+        <h2 class="qrf-section-title">Preview</h2>
+
+        <div class="qrf-stage-wrap">
+          <div id="qrf-canvas-holder"></div>
+        </div>
+
+        <div class="qrf-export-box">
+          <div class="qrf-export-meta">
+            <span>PNG export size</span>
+            <select class="qrf-select" id="qrf-export-size" aria-label="PNG export size">
+              <option value="512">512 × 512 px</option>
+              <option value="1024" selected>1024 × 1024 px</option>
+              <option value="2048">2048 × 2048 px</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="qrf-download-png">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download PNG
+          </button>
+
+          <div class="qrf-export-row">
+            <button type="button" class="btn btn-secondary" id="qrf-download-svg">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              SVG
+            </button>
+            <button type="button" class="btn btn-secondary" id="qrf-copy-png">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span id="qrf-copy-label">Copy PNG</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="qrf-health">
+          <div class="qrf-health-title">Scanability</div>
+          <div class="qrf-health-row">
+            <span>Contrast</span>
+            <span id="qrf-h-contrast" class="qrf-badge qrf-badge-ok">17.1:1 · Good</span>
+          </div>
+          <div class="qrf-health-row">
+            <span>Error correction</span>
+            <span id="qrf-h-ecc" class="qrf-badge qrf-badge-ok">Medium (15%)</span>
+          </div>
+          <div class="qrf-health-row">
+            <span>Center logo</span>
+            <span id="qrf-h-logo" class="qrf-badge qrf-badge-ok">None</span>
+          </div>
+        </div>
+
+        <p class="qrf-hint">
+          Drag the center mark directly on the preview.<br />
+          PNG and SVG exports include your mark and shape.
+        </p>
+      </section>
+
+      <!-- Column 3: Geometry & Center Logo -->
+      <section class="qrf-panel">
+        <h2 class="qrf-section-title">Geometry</h2>
+
+        <div class="qrf-field">
+          <label class="qrf-label" for="qrf-dotstyle">Module style</label>
+          <select class="qrf-select" id="qrf-dotstyle">
+            <option value="square">Square</option>
+            <option value="dots">Dots</option>
+            <option value="rounded">Rounded</option>
+            <option value="classy">Classy</option>
+            <option value="classy-rounded">Classy rounded</option>
+            <option value="extra-rounded" selected>Extra rounded</option>
+          </select>
+        </div>
+
+        <div class="qrf-row">
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-cornersquare">Finder frame</label>
+            <select class="qrf-select" id="qrf-cornersquare">
+              <option value="square">Square</option>
+              <option value="dot">Circle</option>
+              <option value="extra-rounded" selected>Rounded</option>
+            </select>
+          </div>
+          <div class="qrf-field">
+            <label class="qrf-label" for="qrf-cornerdot">Finder center</label>
+            <select class="qrf-select" id="qrf-cornerdot">
+              <option value="square">Square</option>
+              <option value="dot" selected>Dot</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="qrf-divider"></div>
+
+        <h2 class="qrf-section-title">Center Logo</h2>
+
+        <div class="qrf-field">
+          <div class="qrf-upload" id="qrf-upload-zone" tabindex="0" role="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span id="qrf-upload-label">Drop image, click, or paste</span>
+            <span class="qrf-upload-sub">PNG, JPG, or SVG</span>
+          </div>
+          <input type="file" id="qrf-logo-input" accept="image/*" style="display:none;" />
+        </div>
+
+        <div id="qrf-logo-controls" style="display:none;">
+          <div class="qrf-field">
+            <div class="qrf-label-row">
+              <label class="qrf-label" for="qrf-logo-size">Logo size</label>
+              <span class="qrf-val" id="qrf-logo-size-val">20%</span>
+            </div>
+            <input type="range" id="qrf-logo-size" min="8" max="34" value="20" />
+          </div>
 
           <div class="qrf-field">
-            <div class="qrf-upload" id="qrf-upload-zone" tabindex="0" role="button">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span id="qrf-upload-label">Drop image, click, or paste</span>
-              <span class="qrf-upload-sub">PNG, JPG, or SVG</span>
+            <div class="qrf-label-row">
+              <label class="qrf-label" for="qrf-logo-pad">Backing padding</label>
+              <span class="qrf-val" id="qrf-logo-pad-val">10%</span>
             </div>
-            <input type="file" id="qrf-logo-input" accept="image/*" style="display:none;" />
+            <input type="range" id="qrf-logo-pad" min="0" max="28" value="10" />
           </div>
 
-          <div id="qrf-logo-controls" style="display:none;">
-            <div class="qrf-field">
-              <div class="qrf-label-row">
-                <label class="qrf-label" for="qrf-logo-size">Logo size</label>
-                <span class="qrf-val" id="qrf-logo-size-val">20%</span>
-              </div>
-              <input type="range" id="qrf-logo-size" min="8" max="34" value="20" />
+          <div class="qrf-field">
+            <label class="qrf-label">Plate shape</label>
+            <div class="qrf-segmented qrf-shapegroup">
+              <button type="button" data-shape="square" class="qrf-seg-active">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="12" height="12" rx="1"/></svg>
+                Square
+              </button>
+              <button type="button" data-shape="rounded">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="12" height="12" rx="4"/></svg>
+                Rounded
+              </button>
+              <button type="button" data-shape="circle">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="6"/></svg>
+                Circle
+              </button>
             </div>
-
-            <div class="qrf-field">
-              <div class="qrf-label-row">
-                <label class="qrf-label" for="qrf-logo-pad">Backing padding</label>
-                <span class="qrf-val" id="qrf-logo-pad-val">10%</span>
-              </div>
-              <input type="range" id="qrf-logo-pad" min="0" max="28" value="10" />
-            </div>
-
-            <div class="qrf-field">
-              <label class="qrf-label">Plate shape</label>
-              <div class="qrf-segmented qrf-shapegroup">
-                <button type="button" data-shape="square" class="qrf-seg-active">
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="12" height="12" rx="1"/></svg>
-                  Square
-                </button>
-                <button type="button" data-shape="rounded">
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="12" height="12" rx="4"/></svg>
-                  Rounded
-                </button>
-                <button type="button" data-shape="circle">
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="6"/></svg>
-                  Circle
-                </button>
-              </div>
-            </div>
-
-            <div class="qrf-field">
-              <label class="qrf-label">Position</label>
-              <div class="qrf-pos-wrap">
-                <div class="qrf-posgrid" id="qrf-posgrid">
-                  <button type="button" data-x="-30" data-y="-30" title="Top left"></button>
-                  <button type="button" data-x="0" data-y="-30" title="Top center"></button>
-                  <button type="button" data-x="30" data-y="-30" title="Top right"></button>
-                  <button type="button" data-x="-30" data-y="0" title="Middle left"></button>
-                  <button type="button" data-x="0" data-y="0" class="qrf-pos-active" title="Center"></button>
-                  <button type="button" data-x="30" data-y="0" title="Middle right"></button>
-                  <button type="button" data-x="-30" data-y="30" title="Bottom left"></button>
-                  <button type="button" data-x="0" data-y="30" title="Bottom center"></button>
-                  <button type="button" data-x="30" data-y="30" title="Bottom right"></button>
-                </div>
-                <div class="qrf-pos-note">
-                  Snap to grid or drag directly on the preview.
-                </div>
-              </div>
-            </div>
-
-            <label class="qrf-check">
-              <input type="checkbox" id="qrf-logo-bg" checked />
-              <span>Backing plate (matches background)</span>
-            </label>
-            <label class="qrf-check">
-              <input type="checkbox" id="qrf-logo-border" />
-              <span>Foreground border ring</span>
-            </label>
-
-            <button type="button" class="qrf-btn qrf-btn-danger-outline" id="qrf-logo-clear">Remove logo</button>
           </div>
-        </section>
+
+          <div class="qrf-field">
+            <label class="qrf-label">Position</label>
+            <div class="qrf-pos-wrap">
+              <div class="qrf-posgrid" id="qrf-posgrid">
+                <button type="button" data-x="-30" data-y="-30" title="Top left"></button>
+                <button type="button" data-x="0" data-y="-30" title="Top center"></button>
+                <button type="button" data-x="30" data-y="-30" title="Top right"></button>
+                <button type="button" data-x="-30" data-y="0" title="Middle left"></button>
+                <button type="button" data-x="0" data-y="0" class="qrf-pos-active" title="Center"></button>
+                <button type="button" data-x="30" data-y="0" title="Middle right"></button>
+                <button type="button" data-x="-30" data-y="30" title="Bottom left"></button>
+                <button type="button" data-x="0" data-y="30" title="Bottom center"></button>
+                <button type="button" data-x="30" data-y="30" title="Bottom right"></button>
+              </div>
+              <div class="qrf-pos-note">
+                Snap to grid or drag directly on the preview.
+              </div>
+            </div>
+          </div>
+
+          <label class="qrf-check">
+            <input type="checkbox" id="qrf-logo-bg" checked />
+            <span>Backing plate (matches background)</span>
+          </label>
+          <label class="qrf-check">
+            <input type="checkbox" id="qrf-logo-border" />
+            <span>Foreground border ring</span>
+          </label>
+
+          <button type="button" class="btn qrf-btn-remove" id="qrf-logo-clear">Remove logo</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>
+          <div class="footer-brand">ItIsNow.</div>
+          <p class="footer-copy">Independent creative technology studio building web tools, software, and educational platforms.</p>
+        </div>
+        <div class="footer-links">
+          <a href="https://itisnow.net">Home</a>
+          <a href="https://itisnow.net/projects">Projects</a>
+          <a href="https://itisnow.net/project-pages/web/qr-code-generator.html">About QRforgery</a>
+          <a href="https://itisnow.net/contact.html">Contact</a>
+        </div>
       </div>
-    </div>
+      <div class="footer-bottom">
+        <span>QRforgery — Free client-side QR generator</span>
+        <span>&copy; ItIsNow</span>
+      </div>
+    </footer>
   </div>
 
   <script>
     (function () {
+      const navToggle = document.getElementById('qrf-nav-toggle');
+      const navDrawer = document.getElementById('qrf-nav-drawer');
+      if (navToggle && navDrawer) {
+        navToggle.addEventListener('click', () => {
+          const open = navDrawer.classList.toggle('open');
+          navToggle.setAttribute('aria-expanded', String(open));
+        });
+      }
+
       const DEFAULTS = {
         type: 'url',
         url: 'https://itisnow.net',
-        fg: '#181715',
-        fg2: '#d9622b',
+        fg: '#1d1d1f',
+        fg2: '#ee0000',
         bg: '#ffffff',
         fillMode: 'solid',
         gradType: 'linear',
@@ -1176,7 +1403,6 @@
 
       const PREVIEW_SIZE = 440;
 
-      // DOM elements
       const typeTabs = document.querySelectorAll('#qrf-type-tabs button');
       const typeFields = {
         url: document.getElementById('qrf-fields-url'),
@@ -1256,7 +1482,6 @@
       const copyLabel = document.getElementById('qrf-copy-label');
       const resetBtn = document.getElementById('qrf-reset-btn');
 
-      // State
       let activeType = DEFAULTS.type;
       let fillMode = DEFAULTS.fillMode;
       let logoDataUrl = null;
@@ -1552,7 +1777,6 @@
         }
       }
 
-      // Tabs
       typeTabs.forEach((btn) => {
         btn.addEventListener('click', () => {
           activeType = btn.dataset.type;
@@ -1564,13 +1788,11 @@
         });
       });
 
-      // Content inputs
       Object.values(inputs).forEach((el) => {
         const evt = el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input';
         el.addEventListener(evt, scheduleRender);
       });
 
-      // Fill mode
       fillModeBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           fillMode = btn.dataset.fill;
@@ -1637,7 +1859,6 @@
       ecc.addEventListener('change', renderQR);
       [dotStyle, cornerSquareStyle, cornerDotStyle].forEach((el) => el.addEventListener('change', renderQR));
 
-      // Logo upload (click, drop, paste)
       function loadLogoFile(file, labelText) {
         if (!file || !file.type.startsWith('image/')) return;
         const reader = new FileReader();
@@ -1748,7 +1969,6 @@
         });
       }
 
-      // High-res PNG builder
       async function renderExportPngBlob(sizePx) {
         const exportQr = new QRCodeStyling(buildQrConfig(sizePx, 'canvas'));
         const qrBlob = await exportQr.getRawData('png');
@@ -1939,7 +2159,6 @@
         triggerDownload(new Blob([finalSvg], { type: 'image/svg+xml' }), 'qrforgery-' + activeType + '.svg');
       });
 
-      // Reset all controls
       resetBtn.addEventListener('click', () => {
         activeType = DEFAULTS.type;
         typeTabs.forEach((b) => b.classList.toggle('qrf-tab-active', b.dataset.type === activeType));
